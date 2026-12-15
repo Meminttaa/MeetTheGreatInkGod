@@ -1,0 +1,1 @@
+enum STATE { IDLE, WALK, ATTACK, HURT, DEAD }

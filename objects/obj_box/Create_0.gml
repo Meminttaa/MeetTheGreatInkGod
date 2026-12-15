@@ -1,0 +1,25 @@
+hp = 1;
+is_broken = false;
+has_dropped = false; // <-- новый флаг
+
+// Массив возможного лута
+// Пока используем спрайты, но лучше сразу сделать объекты-предметы
+loot_table = [
+    spr_apple, spr_apple_worm, spr_avocado, spr_bacon, spr_beer,
+    spr_bread, spr_brownie, spr_bug, spr_cheese, spr_cherry,
+    spr_chicken, spr_chickenLeg, spr_cookie, spr_dragon_fruit,
+    spr_eggplant, spr_eggs, spr_fish, spr_fish_fillet, spr_fish_steak,
+    spr_flesh, spr_grub, spr_grubs, spr_honey, spr_honeycomb,
+    spr_jam, spr_lemon, spr_marmalade, spr_melon_cantaloupe,
+    spr_melon_honeydew, spr_melon_water, spr_moonshine, spr_olive,
+    spr_onion, spr_peach, spr_pepper_green, spr_pepper_red,
+    spr_pepperoni, spr_pickle, spr_pickled_eggs, spr_pie_apple,
+    spr_pie_lemon, spr_pie_pumpkin, spr_pineapple, spr_potato,
+    spr_potato_red, spr_pretzel, spr_roll, spr_saki, spr_sardines,
+    spr_sashimi, spr_sausages, spr_shrimp, spr_steak, spr_stein,
+    spr_strawberry, spr_sushi, spr_tart, spr_tomato, spr_tooth,
+    spr_turnip, spr_waffles, spr_whiskey, spr_wine
+];
+
+// Спрайт для отображения (idle)
+sprite_index = spr_box_idle;
