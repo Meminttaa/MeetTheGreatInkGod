@@ -35,8 +35,8 @@ function scr_draw_hud_medieval() {
     }
 
     // --- 2. ПОРТРЕТ ---
-    var _port_cx = _x + 41;
-    var _port_cy = _y + 46;
+    var _port_cx = _x + 58;
+    var _port_cy = _y + 33;
 
     var _spr = spr_gawain_idle;
     var _frames = max(1, sprite_get_number(_spr));
@@ -50,21 +50,21 @@ function scr_draw_hud_medieval() {
     }
 
     var _dir = (facing >= 0) ? 1 : -1;
-    var _sc = 1.45;
+    var _sc = 3.5;
 
-    draw_sprite_ext(
-        _spr, _frame,
-        _port_cx,
-        _port_cy + 2 + _bob + _nod,
-        _sc * _dir, _sc, 0,
-        c_white, 1
-    );
+draw_sprite_ext(
+    _spr, _frame,
+    _port_cx,
+    _port_cy + 2 + _bob + _nod,
+    _sc, _sc, 0,       // было _sc * _dir
+    c_white, 1
+);
 
     // Бейдж уровня
     var _lvl_w = 32;
     var _lvl_h = 16;
-    var _lvl_x = _x + 42;
-    var _lvl_y = _y + 68;
+    var _lvl_x = _x + 55;
+    var _lvl_y = _y + 78;
 
     draw_set_color(_col_dark);
     draw_rectangle(_lvl_x, _lvl_y, _lvl_x + _lvl_w, _lvl_y + _lvl_h, false);
@@ -148,6 +148,7 @@ function scr_draw_hud_medieval() {
     draw_set_color(make_color_rgb(74, 46, 29));
     draw_rectangle(_bot_x, _bot_y, _bot_x + _bot_w, _bot_y + _bot_h, false);
 
+    // --- Монета и золото (слева в блоке, как раньше) ---
     var _coin_cx = _bot_x + 14;
     var _coin_cy = _bot_y + 10;
 
@@ -165,6 +166,15 @@ function scr_draw_hud_medieval() {
     draw_set_valign(fa_middle);
     scr_draw_text_outline(_bot_x + 23, _coin_cy, string(gold), _col_gold, _col_dark);
 
+    // --- Имя игрока (справа в блоке, в верхней строке) ---
+    var _name = scr_player_name_get();
+    draw_set_halign(fa_right);
+    draw_set_valign(fa_middle);
+    scr_draw_text_outline(_bot_x + _bot_w - 6, _coin_cy, _name, _col_gold, _col_dark);
+
+    // --- Статы (внизу, как раньше) ---
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
     var _stats_txt = "Урон:" + string(damage) + "  Ск:" + string(round(move_speed * 10) / 10);
     scr_draw_text_outline(_bot_x + 8, _bot_y + 23, _stats_txt, _col_text, _col_dark);
 

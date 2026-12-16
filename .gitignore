@@ -73,3 +73,4 @@ Build*.resource_order
 *.exe
 *.log
 *.temp
+FETCH_HEAD

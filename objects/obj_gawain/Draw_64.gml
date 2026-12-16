@@ -1,3 +1,7 @@
+// ============================================================================
+// obj_gawain :: Draw GUI
+// ============================================================================
+
 if (!inventory_open) {
     scr_minimap_draw();
 }
@@ -6,6 +10,7 @@ if (!variable_instance_exists(id, "ground_info_t")) ground_info_t = 0;
 if (!variable_instance_exists(id, "ground_info_data")) ground_info_data = undefined;
 
 var _L = scr_inv_ui_layout();
+var _death_active = variable_global_exists("death_screen") && global.death_screen.active;
 
 // === ЧАСТЬ 0: ХП-БАРЫ МОНСТРОВ (в экранных пикселях) ===
 if (!inventory_open && instance_exists(obj_demon)) {
@@ -297,4 +302,17 @@ if (!inventory_open && ground_info_t > 0.01 && ground_info_data != undefined) {
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
+
+// === ЧАСТЬ 4: ТУТОРИАЛ (поверх HUD, мини-карты и окошка предмета; под Dev-панелью) ===
+scr_tutorial_draw();
+
+// === ЧАСТЬ 5: DEV-ПАНЕЛЬ (самая верхняя) ===
 scr_debug_draw();
+
+// === ЧАСТЬ 6: ЭКРАН СМЕРТИ ===
+if (variable_global_exists("death_screen") && global.death_screen.active) {
+    scr_death_screen_draw();
+}
+
+// === ЧАСТЬ 7: ОКНО ВВОДА ИМЕНИ (самый верхний слой) ===
+scr_name_input_draw();

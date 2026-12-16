@@ -60,7 +60,7 @@ function scr_debug_give_item(_spr) {
 function scr_debug_panel_rect() {
     var _gw = display_get_gui_width();
     var _pw = 336;
-    var _ph = 506;
+    var _ph = 568; // увеличено на 62 px под новые кнопки
     var _px = _gw - _pw - 16;
     var _py = 16;
     return { x: _px, y: _py, w: _pw, h: _ph };
@@ -215,6 +215,12 @@ function scr_debug_draw() {
     if (scr_debug_button(_bx, _cy, _inner_w, _bh, "Бессмертие [F2]", debug_god)) {
         debug_god = !debug_god;
     }
+    _cy += _bh + 6;
+
+    // --- Новый блок: сброс имени ---
+    if (scr_debug_button(_bx, _cy, _inner_w, _bh, "Сбросить имя")) {
+        scr_debug_reset_name();
+    }
     _cy += _bh + 12;
 
     // --- Монстры ---
@@ -281,4 +287,14 @@ function scr_debug_draw() {
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+}
+
+/// @function scr_debug_reset_name()
+/// @description Сбрасывает имя игрока и открывает окно ввода имени заново.
+function scr_debug_reset_name() {
+    global.player_name = "";
+    if (variable_global_exists("name_input")) {
+        global.name_input.active = false;
+    }
+    scr_name_input_open();
 }
