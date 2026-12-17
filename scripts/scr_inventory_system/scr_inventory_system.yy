@@ -1,9 +1,9 @@
 {
   "$GMScript":"v1",
-  "%Name":"scr_inv_ui_layout",
+  "%Name":"scr_inventory_system",
   "isCompatibility":false,
   "isDnD":false,
-  "name":"scr_inv_ui_layout",
+  "name":"scr_inventory_system",
   "parent":{
     "name":"Scripts",
     "path":"folders/Scripts.yy",

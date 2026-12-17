@@ -1,0 +1,774 @@
+/// @function scr_item_get_category(slot)
+function scr_item_get_category(_slot) {
+    if (_slot == undefined || _slot == noone || !is_struct(_slot)) return "misc";
+    if (variable_struct_exists(_slot, "category")) return _slot.category;
+    if (_slot.edible) return "food";
+
+    var _n = string(_slot.name);
+    var _k = string(_slot.stack_key);
+
+    if (string_pos("свит", _n) > 0 || string_pos("заклин", _n) > 0 ||
+        string_pos("маг", _n) > 0 || string_pos("чар", _n) > 0 ||
+        string_pos("рун", _n) > 0 || string_pos("посох", _n) > 0 ||
+        string_pos("spell", _k) > 0 || string_pos("magic", _k) > 0) {
+        return "magic";
+    }
+    if (_slot.stats.damage > 0) return "weapon";
+    return "misc";
+}
+
+/// @function scr_inv_ui_layout()
+function scr_inv_ui_layout() {
+    var _gw = display_get_gui_width();
+    var _gh = display_get_gui_height();
+    var _pw = 900;
+    var _ph = 550;
+    var _px = floor((_gw - _pw) * 0.5);
+    var _py = floor((_gh - _ph) * 0.5);
+
+    return {
+        gui_w: _gw, gui_h: _gh,
+        px: _px, py: _py, panel_w: _pw, panel_h: _ph,
+
+        tab_x: _px + 20, tab_y: _py + 16,
+        tab_w: 148, tab_h: 38, tab_gap: 10,
+
+        eq_x: _px + 20, eq_y: _py + 74,
+        port_size: 120,
+        eq_slot: 64, eq_gap: 6, eq_offset_y: 150,
+
+        grid_cols: 6, grid_rows: 4,
+        slot_w: 64, slot_h: 64, slot_gap: 8,
+        gx: _px + 250, gy: _py + 80,
+
+        det_x: _px + 690, det_y: _py + 80, det_w: 190, det_h: 360
+    };
+}
+
+/// @function scr_inv_point_in_panel(mx, my)
+function scr_inv_point_in_panel(_mx, _my) {
+    var _L = scr_inv_ui_layout();
+    return point_in_rectangle(_mx, _my, _L.px, _L.py, _L.px + _L.panel_w, _L.py + _L.panel_h);
+}
+
+/// @function scr_any_ground_item_hovered()
+function scr_any_ground_item_hovered() {
+    var _res = false;
+    with (obj_item) {
+        if (hovered) _res = true;
+    }
+    return _res;
+}
+
+/// @function scr_inv_get_filtered()
+function scr_inv_get_filtered() {
+    var _res = [];
+    if (!instance_exists(obj_gawain)) return _res;
+    var _inv = obj_gawain.inventory;
+    var _tab = obj_gawain.inv_tab;
+    var _len = array_length(_inv);
+
+    for (var i = 0; i < _len; i++) {
+        var _s = _inv[i];
+        var _cat = scr_item_get_category(_s);
+        var _ok = false;
+        if (_tab == 0) _ok = true;
+        else if (_tab == 1 && _cat == "weapon") _ok = true;
+        else if (_tab == 2 && _cat == "magic") _ok = true;
+        else if (_tab == 3 && _cat == "food") _ok = true;
+
+        if (_ok) {
+            array_push(_res, { inv_index: i, slot: _s });
+        }
+    }
+    return _res;
+}
+
+/// @function scr_inv_get_hover(mx, my)
+function scr_inv_get_hover(_mx, _my) {
+    var _L = scr_inv_ui_layout();
+    var _out = { target: "none", index: -1 };
+
+    // Вкладки
+    for (var t = 0; t < 4; t++) {
+        var _tx = _L.tab_x + t * (_L.tab_w + _L.tab_gap);
+        var _ty = _L.tab_y;
+        if (point_in_rectangle(_mx, _my, _tx, _ty, _tx + _L.tab_w, _ty + _L.tab_h)) {
+            _out.target = "tab";
+            _out.index = t;
+            return _out;
+        }
+    }
+
+    // Слоты экипировки
+    var _wx = _L.eq_x + 4;
+    var _wy = _L.eq_y + _L.eq_offset_y;
+    var _step = _L.eq_slot + _L.eq_gap;
+
+    if (point_in_rectangle(_mx, _my, _wx, _wy, _wx + _L.eq_slot, _wy + _L.eq_slot)) {
+        _out.target = "weapon"; return _out;
+    }
+    if (point_in_rectangle(_mx, _my, _wx + _step, _wy, _wx + _step + _L.eq_slot, _wy + _L.eq_slot)) {
+        _out.target = "magic"; return _out;
+    }
+    if (point_in_rectangle(_mx, _my, _wx + _step * 2, _wy, _wx + _step * 2 + _L.eq_slot, _wy + _L.eq_slot)) {
+        _out.target = "food"; return _out;
+    }
+
+    // Сетка
+    for (var i = 0; i < _L.grid_cols * _L.grid_rows; i++) {
+        var _col = i mod _L.grid_cols;
+        var _row = i div _L.grid_cols;
+        var _sx = _L.gx + _col * (_L.slot_w + _L.slot_gap);
+        var _sy = _L.gy + _row * (_L.slot_h + _L.slot_gap);
+        if (point_in_rectangle(_mx, _my, _sx, _sy, _sx + _L.slot_w, _sy + _L.slot_h)) {
+            _out.target = "grid";
+            _out.index = i;
+            return _out;
+        }
+    }
+
+    return _out;
+}
+
+/// @function scr_inv_adjust_weapon_bonus(old_slot, new_slot)
+function scr_inv_adjust_weapon_bonus(_old, _new) {
+    if (instance_exists(obj_gawain)) {
+        if (_old != undefined && _old != noone && is_struct(_old)) obj_gawain.damage -= _old.stats.damage;
+        if (_new != undefined && _new != noone && is_struct(_new)) obj_gawain.damage += _new.stats.damage;
+    }
+}
+
+/// @function scr_inv_equip_from_inventory(inv_index, equip_type)
+function scr_inv_equip_from_inventory(_inv_idx, _eq_type) {
+    if (!instance_exists(obj_gawain)) return;
+    var _g = obj_gawain;
+    if (_inv_idx < 0 || _inv_idx >= array_length(_g.inventory)) return;
+
+    var _item = _g.inventory[_inv_idx];
+    var _cat = scr_item_get_category(_item);
+
+    if (_eq_type == "weapon" && _cat != "weapon") return;
+    if (_eq_type == "magic" && _cat != "magic") return;
+    if (_eq_type == "food" && _cat != "food") return;
+
+    var _old = undefined;
+    if (_eq_type == "weapon") _old = _g.equipped_weapon;
+    else if (_eq_type == "magic") _old = _g.equipped_magic;
+    else if (_eq_type == "food") _old = _g.equipped_food;
+
+    if (_eq_type == "weapon") scr_inv_adjust_weapon_bonus(_old, _item);
+
+    if (_old != undefined && _old != noone && is_struct(_old)) {
+        _g.inventory[_inv_idx] = _old;
+    } else {
+        array_delete(_g.inventory, _inv_idx, 1);
+    }
+
+    if (_eq_type == "weapon") _g.equipped_weapon = _item;
+    else if (_eq_type == "magic") _g.equipped_magic = _item;
+    else if (_eq_type == "food") _g.equipped_food = _item;
+
+    _g.selected_slot = clamp(_g.selected_slot, 0, max(0, array_length(_g.inventory) - 1));
+}
+
+/// @function scr_inv_unequip(eq_type)
+function scr_inv_unequip(_eq_type) {
+    if (!instance_exists(obj_gawain)) return;
+    var _g = obj_gawain;
+    var _item = undefined;
+
+    if (_eq_type == "weapon") {
+        _item = _g.equipped_weapon;
+        scr_inv_adjust_weapon_bonus(_item, undefined);
+        _g.equipped_weapon = undefined;
+    } else if (_eq_type == "magic") {
+        _item = _g.equipped_magic;
+        _g.equipped_magic = undefined;
+    } else if (_eq_type == "food") {
+        _item = _g.equipped_food;
+        _g.equipped_food = undefined;
+    }
+
+    if (_item != undefined && _item != noone && is_struct(_item)) {
+        array_push(_g.inventory, _item);
+    }
+}
+
+/// @function scr_inv_use_food_struct(slot)
+function scr_inv_use_food_struct(_food) {
+    if (!instance_exists(obj_gawain)) return;
+    if (_food == undefined || _food == noone || !is_struct(_food) || !_food.edible) return;
+    var _g = obj_gawain;
+
+    _g.hp = min(_g.hp + _food.stats.hp, _g.max_hp);
+
+    if (asset_get_index("scr_buff_add") != -1) {
+        if (_food.stats.damage != 0) script_execute(asset_get_index("scr_buff_add"), "damage", _food.stats.damage, 600);
+        if (_food.stats.speed != 0)  script_execute(asset_get_index("scr_buff_add"), "speed", _food.stats.speed, 600);
+    } else {
+        _g.damage += _food.stats.damage;
+        _g.move_speed += _food.stats.speed;
+    }
+
+    _food.quantity--;
+    if (_food.quantity <= 0) {
+        _g.equipped_food = undefined;
+    }
+}
+
+/// @function scr_inv_portrait_step()
+function scr_inv_portrait_step() {
+    if (!instance_exists(obj_gawain)) return;
+    var _g = obj_gawain;
+
+    if (!variable_instance_exists(_g.id, "portrait_frame")) {
+        _g.portrait_frame = 0;
+        _g.portrait_frame_timer = 0;
+        _g.portrait_anim_left = 0;
+        _g.portrait_wait_timer = irandom_range(60, 240);
+    }
+
+    var _frames = max(1, sprite_get_number(spr_gawain_idle));
+
+    if (_g.portrait_anim_left > 0) {
+        _g.portrait_anim_left--;
+        _g.portrait_frame_timer++;
+
+        if (_g.portrait_frame_timer >= 7) {
+            _g.portrait_frame_timer = 0;
+            _g.portrait_frame = (_g.portrait_frame + 1) mod _frames;
+        }
+
+        if (_g.portrait_anim_left <= 0) {
+            _g.portrait_frame = 0;
+            _g.portrait_wait_timer = irandom_range(90, 480);
+        }
+    } else {
+        _g.portrait_frame = 0;
+        _g.portrait_wait_timer--;
+
+        if (_g.portrait_wait_timer <= 0) {
+            _g.portrait_anim_left = irandom_range(max(1, _frames * 6), max(2, _frames * 14));
+            _g.portrait_frame_timer = 0;
+        }
+    }
+}
+
+/// @function scr_inv_gameplay_step()
+function scr_inv_gameplay_step() {
+    if (!instance_exists(obj_gawain)) return;
+    var _g = obj_gawain;
+    if (_g.is_dead || _g.inventory_open || _g.is_respawning) return;
+
+    if (keyboard_check_pressed(ord("F")) && _g.equipped_food != undefined && _g.equipped_food != noone) {
+        scr_inv_use_food_struct(_g.equipped_food);
+    }
+
+    if (mouse_check_button_pressed(mb_right) && _g.equipped_magic != undefined && _g.equipped_magic != noone && _g.magic_cooldown <= 0) {
+        _g.magic_cooldown = 30;
+        var _dmg = max(1, _g.equipped_magic.stats.damage);
+        var _x1 = _g.x - 60;
+        var _y1 = _g.y - 50;
+        var _x2 = _g.x + 60;
+        var _y2 = _g.y + 50;
+
+        var _list = ds_list_create();
+        collision_rectangle_list(_x1, _y1, _x2, _y2, obj_demon, false, true, _list, false);
+        for (var i = 0; i < ds_list_size(_list); i++) {
+            var _t = _list[| i];
+            if (!_t.is_dying && _t.hp > 0) {
+                _t.hp -= _dmg;
+                _t.hp_bar_timer = 60;
+                scr_spawn_damage_number(_t.x, _t.y - 20, _dmg, false);
+            }
+        }
+        ds_list_destroy(_list);
+        scr_demon_death_fx(_g.x + _g.facing * 40, _g.y);
+    }
+    if (_g.magic_cooldown > 0) _g.magic_cooldown--;
+}
+
+/// @function scr_inv_handle_step()
+function scr_inv_handle_step() {
+    if (!instance_exists(obj_gawain)) return;
+    var _g = obj_gawain;
+    var _L = scr_inv_ui_layout();
+    var _mx = device_mouse_x_to_gui(0);
+    var _my = device_mouse_y_to_gui(0);
+    var _hov = scr_inv_get_hover(_mx, _my);
+    var _filtered = scr_inv_get_filtered();
+
+    if (keyboard_check_pressed(ord("1"))) _g.inv_tab = 0;
+    if (keyboard_check_pressed(ord("2"))) _g.inv_tab = 1;
+    if (keyboard_check_pressed(ord("3"))) _g.inv_tab = 2;
+    if (keyboard_check_pressed(ord("4"))) _g.inv_tab = 3;
+
+    if (!_g.drag_active && _hov.target == "grid" && _hov.index < array_length(_filtered)) {
+        _g.selected_slot = _filtered[_hov.index].inv_index;
+    }
+
+    if (!_g.drag_active && array_length(_filtered) > 0) {
+        var _sel_vis = -1;
+        for (var i = 0; i < array_length(_filtered); i++) {
+            if (_filtered[i].inv_index == _g.selected_slot) { _sel_vis = i; break; }
+        }
+        if (_sel_vis == -1) _sel_vis = 0;
+
+        if (keyboard_check_pressed(vk_left))  _sel_vis = max(0, _sel_vis - 1);
+        if (keyboard_check_pressed(vk_right)) _sel_vis = min(array_length(_filtered) - 1, _sel_vis + 1);
+        if (keyboard_check_pressed(vk_up))    _sel_vis = max(0, _sel_vis - _L.grid_cols);
+        if (keyboard_check_pressed(vk_down))  _sel_vis = min(array_length(_filtered) - 1, _sel_vis + _L.grid_cols);
+
+        _g.selected_slot = _filtered[_sel_vis].inv_index;
+    }
+
+    if (mouse_check_button_pressed(mb_left) && _hov.target == "tab") {
+        _g.inv_tab = _hov.index;
+    }
+
+    if (!_g.drag_active && keyboard_check_pressed(ord("E"))) {
+        if (_hov.target == "grid" && _hov.index < array_length(_filtered)) {
+            var _idx = _filtered[_hov.index].inv_index;
+            var _slot = _g.inventory[_idx];
+            var _cat = scr_item_get_category(_slot);
+
+            if (_cat == "weapon") scr_inv_equip_from_inventory(_idx, "weapon");
+            else if (_cat == "magic") scr_inv_equip_from_inventory(_idx, "magic");
+            else if (_cat == "food") {
+                if (_g.equipped_food == undefined || _g.equipped_food == noone) scr_inv_equip_from_inventory(_idx, "food");
+                else scr_inv_use_food_struct(_slot);
+            }
+        }
+        else if (_hov.target == "weapon") scr_inv_unequip("weapon");
+        else if (_hov.target == "magic") scr_inv_unequip("magic");
+        else if (_hov.target == "food") scr_inv_unequip("food");
+    }
+
+    if (!_g.drag_active && keyboard_check_pressed(ord("R"))) {
+        if (_hov.target == "grid" && _hov.index < array_length(_filtered)) {
+            var _idx = _filtered[_hov.index].inv_index;
+            var _slot = _g.inventory[_idx];
+            scr_drop_item(_slot.sprite, _slot.quantity, _g.x, _g.y);
+            array_delete(_g.inventory, _idx, 1);
+            _g.selected_slot = clamp(_g.selected_slot, 0, max(0, array_length(_g.inventory) - 1));
+        } else if (_hov.target == "weapon" && _g.equipped_weapon != undefined && _g.equipped_weapon != noone) {
+            var _it = _g.equipped_weapon;
+            scr_inv_adjust_weapon_bonus(_it, undefined);
+            scr_drop_item(_it.sprite, _it.quantity, _g.x, _g.y);
+            _g.equipped_weapon = undefined;
+        } else if (_hov.target == "magic" && _g.equipped_magic != undefined && _g.equipped_magic != noone) {
+            var _it = _g.equipped_magic;
+            scr_drop_item(_it.sprite, _it.quantity, _g.x, _g.y);
+            _g.equipped_magic = undefined;
+        } else if (_hov.target == "food" && _g.equipped_food != undefined && _g.equipped_food != noone) {
+            var _it = _g.equipped_food;
+            scr_drop_item(_it.sprite, _it.quantity, _g.x, _g.y);
+            _g.equipped_food = undefined;
+        }
+    }
+
+    if (!_g.drag_active && mouse_check_button_pressed(mb_left)) {
+        if (_hov.target == "grid" && _hov.index < array_length(_filtered)) {
+            var _f = _filtered[_hov.index];
+            _g.drag_active = true;
+            _g.drag_source = "grid";
+            _g.drag_inv_index = _f.inv_index;
+            _g.drag_item = _f.slot;
+            _g.selected_slot = _f.inv_index;
+        } else if (_hov.target == "weapon" && _g.equipped_weapon != undefined && _g.equipped_weapon != noone) {
+            _g.drag_active = true; _g.drag_source = "weapon"; _g.drag_item = _g.equipped_weapon;
+        } else if (_hov.target == "magic" && _g.equipped_magic != undefined && _g.equipped_magic != noone) {
+            _g.drag_active = true; _g.drag_source = "magic"; _g.drag_item = _g.equipped_magic;
+        } else if (_hov.target == "food" && _g.equipped_food != undefined && _g.equipped_food != noone) {
+            _g.drag_active = true; _g.drag_source = "food"; _g.drag_item = _g.equipped_food;
+        }
+    }
+
+    if (_g.drag_active && (!mouse_check_button(mb_left) || keyboard_check_pressed(vk_escape))) {
+        var _cancel = keyboard_check_pressed(vk_escape);
+
+        if (!_cancel && _g.drag_item != undefined && _g.drag_item != noone) {
+            var _in_panel = scr_inv_point_in_panel(_mx, _my);
+
+            if (!_in_panel) {
+                scr_drop_item(_g.drag_item.sprite, _g.drag_item.quantity, _g.x, _g.y);
+                if (_g.drag_source == "grid") {
+                    array_delete(_g.inventory, _g.drag_inv_index, 1);
+                } else if (_g.drag_source == "weapon") {
+                    scr_inv_adjust_weapon_bonus(_g.drag_item, undefined);
+                    _g.equipped_weapon = undefined;
+                } else if (_g.drag_source == "magic") {
+                    _g.equipped_magic = undefined;
+                } else if (_g.drag_source == "food") {
+                    _g.equipped_food = undefined;
+                }
+            } else if (_hov.target == "weapon" || _hov.target == "magic" || _hov.target == "food") {
+                var _cat = scr_item_get_category(_g.drag_item);
+                var _ok = (_hov.target == "weapon" && _cat == "weapon")
+                       || (_hov.target == "magic" && _cat == "magic")
+                       || (_hov.target == "food" && _cat == "food");
+
+                if (_ok) {
+                    if (_g.drag_source == "grid") {
+                        array_delete(_g.inventory, _g.drag_inv_index, 1);
+                    } else if (_g.drag_source == "weapon") {
+                        scr_inv_adjust_weapon_bonus(_g.equipped_weapon, undefined);
+                        _g.equipped_weapon = undefined;
+                    } else if (_g.drag_source == "magic") {
+                        _g.equipped_magic = undefined;
+                    } else if (_g.drag_source == "food") {
+                        _g.equipped_food = undefined;
+                    }
+
+                    var _old_eq = undefined;
+                    if (_hov.target == "weapon") _old_eq = _g.equipped_weapon;
+                    else if (_hov.target == "magic") _old_eq = _g.equipped_magic;
+                    else if (_hov.target == "food") _old_eq = _g.equipped_food;
+
+                    if (_old_eq != undefined && _old_eq != noone && is_struct(_old_eq)) array_push(_g.inventory, _old_eq);
+
+                    if (_hov.target == "weapon") {
+                        _g.equipped_weapon = _g.drag_item;
+                        scr_inv_adjust_weapon_bonus(undefined, _g.drag_item);
+                    } else if (_hov.target == "magic") {
+                        _g.equipped_magic = _g.drag_item;
+                    } else if (_hov.target == "food") {
+                        _g.equipped_food = _g.drag_item;
+                    }
+                }
+            } else if (_hov.target == "grid") {
+                if (_g.drag_source == "grid") {
+                    var _f_target = (_hov.index < array_length(_filtered)) ? _filtered[_hov.index] : undefined;
+                    if (_f_target != undefined) {
+                        var _t_idx = _f_target.inv_index;
+                        if (_t_idx != _g.drag_inv_index) {
+                            var _t_slot = _g.inventory[_t_idx];
+                            if (_t_slot.stack_key == _g.drag_item.stack_key) {
+                                _t_slot.quantity += _g.drag_item.quantity;
+                                array_delete(_g.inventory, _g.drag_inv_index, 1);
+                            } else {
+                                _g.inventory[_t_idx] = _g.inventory[_g.drag_inv_index];
+                                _g.inventory[_g.drag_inv_index] = _t_slot;
+                            }
+                        }
+                    }
+                } else {
+                    if (_g.drag_source == "weapon") {
+                        scr_inv_adjust_weapon_bonus(_g.equipped_weapon, undefined);
+                        _g.equipped_weapon = undefined;
+                    } else if (_g.drag_source == "magic") {
+                        _g.equipped_magic = undefined;
+                    } else if (_g.drag_source == "food") {
+                        _g.equipped_food = undefined;
+                    }
+                    array_push(_g.inventory, _g.drag_item);
+                }
+            }
+        }
+
+        _g.drag_active = false;
+        _g.drag_source = "";
+        _g.drag_inv_index = -1;
+        _g.drag_item = undefined;
+    }
+}
+
+/// @function scr_inv_draw_sprite_centered(spr, cx, cy, max_size)
+function scr_inv_draw_sprite_centered(_spr, _cx, _cy, _max_size) {
+    if (_spr == -1) return;
+    var _sw = sprite_get_width(_spr);
+    var _sh = sprite_get_height(_spr);
+    if (_sw <= 0 || _sh <= 0) return;
+
+    var _sc = min(_max_size / _sw, _max_size / _sh);
+    var _ox = sprite_get_xoffset(_spr) * _sc;
+    var _oy = sprite_get_yoffset(_spr) * _sc;
+
+    var _draw_x = _cx - (_sw * _sc * 0.5) + _ox;
+    var _draw_y = _cy - (_sh * _sc * 0.5) + _oy;
+
+    draw_sprite_ext(_spr, 0, _draw_x, _draw_y, _sc, _sc, 0, c_white, 1);
+}
+
+/// @function scr_inv_draw_ui()
+function scr_inv_draw_ui() {
+    if (!instance_exists(obj_gawain)) return;
+    var _g = obj_gawain;
+    var _L = scr_inv_ui_layout();
+    var _px = _L.px;
+    var _py = _L.py;
+    var _pw = _L.panel_w;
+    var _ph = _L.panel_h;
+
+    var _mx = device_mouse_x_to_gui(0);
+    var _my = device_mouse_y_to_gui(0);
+    var _hov = scr_inv_get_hover(_mx, _my);
+    var _filtered = scr_inv_get_filtered();
+
+    // Затемнение
+    draw_set_alpha(0.48);
+    draw_set_color(c_black);
+    draw_rectangle(0, 0, _L.gui_w, _L.gui_h, false);
+    draw_set_alpha(1);
+
+    // Панель
+    draw_set_color(make_color_rgb(24, 24, 30));
+    draw_set_alpha(0.97);
+    draw_rectangle(_px, _py, _px + _pw, _py + _ph, false);
+    draw_set_alpha(1);
+
+    draw_set_color(make_color_rgb(95, 88, 72));
+    draw_rectangle(_px, _py, _px + _pw, _py + _ph, true);
+
+    // --- Вкладки ---
+    var _tab_names = ["Всё", "Оружие", "Магия", "Еда"];
+    draw_set_font(fnt_item);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+
+    for (var t = 0; t < 4; t++) {
+        var _tx = _L.tab_x + t * (_L.tab_w + _L.tab_gap);
+        var _ty = _L.tab_y;
+        var _active = (_g.inv_tab == t);
+        var _thov = (_hov.target == "tab" && _hov.index == t);
+
+        draw_set_color(_active ? make_color_rgb(62, 55, 42) : (_thov ? make_color_rgb(50, 50, 64) : make_color_rgb(36, 36, 46)));
+        draw_rectangle(_tx, _ty, _tx + _L.tab_w, _ty + _L.tab_h, false);
+
+        draw_set_color(_active ? make_color_rgb(235, 205, 115) : make_color_rgb(85, 85, 100));
+        draw_rectangle(_tx, _ty, _tx + _L.tab_w, _ty + _L.tab_h, true);
+
+        draw_set_color(_active ? c_white : make_color_rgb(200, 200, 210));
+        draw_text(_tx + _L.tab_w * 0.5, _ty + _L.tab_h * 0.5, _tab_names[t]);
+    }
+
+    // --- Портрет и слоты экипировки ---
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_font(fnt_item);
+    draw_set_color(make_color_rgb(235, 220, 190));
+    draw_text(_L.eq_x + 50, _L.eq_y, "Гавайн");
+
+    var _bx = _L.eq_x + 50;
+    var _by = _L.eq_y + 24;
+    var _bs = _L.port_size;
+
+    draw_set_color(make_color_rgb(36, 30, 24));
+    draw_rectangle(_bx, _by, _bx + _bs, _by + _bs, false);
+    draw_set_color(make_color_rgb(110, 90, 65));
+    draw_rectangle(_bx, _by, _bx + _bs, _by + _bs, true);
+
+    // Хаотичная idle-анимация портрета
+    var _frame = variable_instance_exists(_g.id, "portrait_frame") ? _g.portrait_frame : 0;
+    var _anim_left = variable_instance_exists(_g.id, "portrait_anim_left") ? _g.portrait_anim_left : 0;
+    var _bob = (_anim_left > 0) ? sin(current_time * 0.015) * 1.5 : 0;
+
+    draw_sprite_ext(
+        spr_gawain_idle, _frame,
+        _bx + _bs * 0.5,
+        _by + _bs * 0.5 + 2 + _bob,
+        2.4, 2.4, 0,
+        c_white, 1
+    );
+
+    var _eq_y = _L.eq_y + _L.eq_offset_y;
+    var _step = _L.eq_slot + _L.eq_gap;
+    var _eq_slots = [
+        { type: "weapon", x: _L.eq_x + 4,             label: "Оружие" },
+        { type: "magic",  x: _L.eq_x + 4 + _step,     label: "Магия" },
+        { type: "food",   x: _L.eq_x + 4 + _step * 2, label: "Еда [F]" }
+    ];
+
+    for (var e = 0; e < 3; e++) {
+        var _s = _eq_slots[e];
+        var _item = undefined;
+        if (_s.type == "weapon") _item = _g.equipped_weapon;
+        else if (_s.type == "magic") _item = _g.equipped_magic;
+        else if (_s.type == "food") _item = _g.equipped_food;
+
+        var _valid_eq = (_item != undefined && _item != noone && is_struct(_item));
+        var _hov_eq = (_hov.target == _s.type);
+
+        draw_set_color(_hov_eq ? make_color_rgb(56, 50, 38) : make_color_rgb(34, 34, 42));
+        draw_rectangle(_s.x, _eq_y, _s.x + _L.eq_slot, _eq_y + _L.eq_slot, false);
+        draw_set_color(_hov_eq ? make_color_rgb(235, 205, 115) : make_color_rgb(85, 85, 100));
+        draw_rectangle(_s.x, _eq_y, _s.x + _L.eq_slot, _eq_y + _L.eq_slot, true);
+
+        if (_valid_eq && !(_g.drag_active && _g.drag_source == _s.type)) {
+            if (_item.sprite != -1) {
+                scr_inv_draw_sprite_centered(
+                    _item.sprite,
+                    _s.x + _L.eq_slot * 0.5,
+                    _eq_y + _L.eq_slot * 0.5,
+                    48
+                );
+            }
+            if (_item.quantity > 1) {
+                draw_set_font(fnt_item);
+                draw_set_halign(fa_right);
+                draw_set_valign(fa_bottom);
+                scr_draw_text_outline(_s.x + _L.eq_slot - 3, _eq_y + _L.eq_slot - 3, "x" + string(_item.quantity), c_white, c_black);
+                draw_set_halign(fa_left);
+                draw_set_valign(fa_top);
+            }
+        }
+
+        draw_set_font(fnt_item);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_top);
+        draw_set_color(make_color_rgb(215, 205, 185));
+        draw_text(_s.x + _L.eq_slot * 0.5, _eq_y + _L.eq_slot + 4, _s.label);
+    }
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+
+    // --- Сетка слотов ---
+    for (var i = 0; i < _L.grid_cols * _L.grid_rows; i++) {
+        var _col = i mod _L.grid_cols;
+        var _row = i div _L.grid_cols;
+        var _sx = _L.gx + _col * (_L.slot_w + _L.slot_gap);
+        var _sy = _L.gy + _row * (_L.slot_h + _L.slot_gap);
+
+        var _has = (i < array_length(_filtered));
+        var _is_sel = false;
+        var _dragged_from = false;
+
+        if (_has) {
+            var _f = _filtered[i];
+            _is_sel = (_f.inv_index == _g.selected_slot);
+            _dragged_from = (_g.drag_active && _g.drag_source == "grid" && _g.drag_inv_index == _f.inv_index);
+        }
+
+        draw_set_color(_is_sel ? make_color_rgb(56, 50, 38) : make_color_rgb(34, 34, 42));
+        draw_rectangle(_sx, _sy, _sx + _L.slot_w, _sy + _L.slot_h, false);
+
+        if (_is_sel) {
+            draw_set_color(make_color_rgb(235, 205, 115));
+            draw_rectangle(_sx, _sy, _sx + _L.slot_w, _sy + _L.slot_h, true);
+            draw_rectangle(_sx + 1, _sy + 1, _sx + _L.slot_w - 1, _sy + _L.slot_h - 1, true);
+        } else {
+            draw_set_color(make_color_rgb(85, 85, 100));
+            draw_rectangle(_sx, _sy, _sx + _L.slot_w, _sy + _L.slot_h, true);
+        }
+
+        if (_has && !_dragged_from) {
+            var _slot = _filtered[i].slot;
+            if (_slot.sprite != -1) {
+                scr_inv_draw_sprite_centered(
+                    _slot.sprite,
+                    _sx + _L.slot_w * 0.5,
+                    _sy + _L.slot_h * 0.5,
+                    48
+                );
+            }
+            if (_slot.quantity > 1) {
+                draw_set_font(fnt_item);
+                draw_set_halign(fa_right);
+                draw_set_valign(fa_bottom);
+                scr_draw_text_outline(_sx + _L.slot_w - 3, _sy + _L.slot_h - 3, "x" + string(_slot.quantity), c_white, c_black);
+                draw_set_halign(fa_left);
+                draw_set_valign(fa_top);
+            }
+        }
+    }
+
+    // --- Панель описания ---
+    var _dx = _L.det_x;
+    var _dy = _L.det_y;
+    var _dw = _L.det_w;
+    var _dh = _L.det_h;
+
+    draw_set_color(make_color_rgb(30, 30, 38));
+    draw_rectangle(_dx, _dy, _dx + _dw, _dy + _dh, false);
+    draw_set_color(make_color_rgb(80, 80, 95));
+    draw_rectangle(_dx, _dy, _dx + _dw, _dy + _dh, true);
+
+    var _info_item = undefined;
+    if (_g.drag_active && _g.drag_item != undefined && _g.drag_item != noone) {
+        _info_item = _g.drag_item;
+    } else if (_g.selected_slot >= 0 && _g.selected_slot < array_length(_g.inventory)) {
+        _info_item = _g.inventory[_g.selected_slot];
+    }
+
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_font(fnt_item);
+
+    if (_info_item != undefined && _info_item != noone && is_struct(_info_item)) {
+        var _tx = _dx + 12;
+        var _ty = _dy + 12;
+        var _line_h = string_height("А") + 2;
+
+        draw_set_color(make_color_rgb(245, 220, 145));
+        draw_text_ext(_tx, _ty, string(_info_item.name), _line_h, _dw - 24);
+        _ty += _line_h * 2 + 6;
+
+        draw_set_color(make_color_rgb(210, 210, 220));
+        draw_text_ext(_tx, _ty, string(_info_item.description), _line_h, _dw - 24);
+        _ty += 86;
+
+        if (string(_info_item.effect_text) != "") {
+            draw_set_color(make_color_rgb(150, 220, 150));
+            draw_text_ext(_tx, _ty, string(_info_item.effect_text), _line_h, _dw - 24);
+            _ty += 54;
+        }
+
+        var _cat = scr_item_get_category(_info_item);
+        if (_cat == "weapon" || _cat == "magic" || _info_item.edible) {
+            var _st = "";
+            if (_info_item.stats.damage != 0) _st += "Урон: +" + string(_info_item.stats.damage) + "\n";
+            if (_info_item.stats.hp != 0)     _st += "HP: +" + string(_info_item.stats.hp) + "\n";
+            if (_info_item.stats.speed != 0)  _st += "Скор: +" + string(_info_item.stats.speed) + "\n";
+            if (_st != "") {
+                draw_set_color(make_color_rgb(175, 225, 255));
+                draw_text_ext(_tx, _ty, _st, _line_h, _dw - 24);
+            }
+        }
+
+        draw_set_color(make_color_rgb(205, 195, 155));
+        draw_text(_tx, _dy + _dh - 92, "Цена: " + string(_info_item.price));
+
+        draw_set_color(make_color_rgb(240, 240, 245));
+        draw_text(_tx, _dy + _dh - 66, "[E] Надеть / Исп.");
+        draw_text(_tx, _dy + _dh - 42, "[R] Выбросить");
+        draw_text(_tx, _dy + _dh - 18, "ЛКМ - перенос");
+    } else {
+        draw_set_color(make_color_rgb(145, 145, 155));
+        draw_text(_dx + 14, _dy + 14, "Нет предмета");
+    }
+
+    // --- Подсказки внизу (увеличенные в 2 раза, 2 строки) ---
+    draw_set_font(fnt_item);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_top);
+
+    var _hint1 = "1-4 / Клик - вкладки  |  ЛКМ - тащить";
+    var _hint2 = "E - экипировать  |  R - выбросить  |  I / ESC - закрыть";
+
+    var _hx = _px + _pw * 0.5;
+    var _hy1 = _py + _ph - 86;
+    var _hy2 = _py + _ph - 44;
+
+    draw_set_color(c_black);
+    draw_text_transformed(_hx + 2, _hy1 + 2, _hint1, 2, 2, 0);
+    draw_text_transformed(_hx + 2, _hy2 + 2, _hint2, 2, 2, 0);
+
+    draw_set_color(make_color_rgb(235, 228, 210));
+    draw_text_transformed(_hx, _hy1, _hint1, 2, 2, 0);
+    draw_text_transformed(_hx, _hy2, _hint2, 2, 2, 0);
+
+    // --- Перетаскиваемый предмет ---
+    if (_g.drag_active && _g.drag_item != undefined && _g.drag_item != noone && is_struct(_g.drag_item)) {
+        if (_g.drag_item.sprite != -1) {
+            scr_inv_draw_sprite_centered(_g.drag_item.sprite, _mx, _my, 48);
+        }
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+        draw_set_font(fnt_item);
+        scr_draw_text_outline(_mx + 16, _my - 10, "x" + string(_g.drag_item.quantity), c_white, c_black);
+    }
+
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
