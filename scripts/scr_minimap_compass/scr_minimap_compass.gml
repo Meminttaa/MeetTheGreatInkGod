@@ -2,19 +2,37 @@
 function scr_minimap_panel_rect() {
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
-    var _pw = 228;
-    var _ph = 154;
 
-    var _slide = 1.0;
-    if (instance_exists(obj_gawain) && variable_instance_exists(obj_gawain.id, "minimap_slide")) {
-        _slide = clamp(obj_gawain.minimap_slide, 0, 1);
+    var _slide  = 1.0;
+    var _full_t = 0.0;
+    if (instance_exists(obj_gawain)) {
+        if (variable_instance_exists(obj_gawain.id, "minimap_slide")) {
+            _slide = clamp(obj_gawain.minimap_slide, 0, 1);
+        }
+        if (variable_instance_exists(obj_gawain.id, "minimap_full_t")) {
+            _full_t = clamp(obj_gawain.minimap_full_t, 0, 1);
+        }
     }
 
+    var _pw_small = 228;
+    var _ph_small = 154;
     var _ease = 1 - power(1 - _slide, 3);
-    var _x = lerp(_gw + 8, _gw - _pw - 16, _ease);
-    var _y = _gh - _ph - 16;
+    var _x_small = lerp(_gw + 8, _gw - _pw_small - 16, _ease);
+    var _y_small = _gh - _ph_small - 16;
 
-    return { x: _x, y: _y, w: _pw, h: _ph };
+    var _margin_x = 80;
+    var _margin_y = 60;
+    var _pw_big = _gw - _margin_x * 2;
+    var _ph_big = _gh - _margin_y * 2;
+    var _x_big = _margin_x;
+    var _y_big = _margin_y;
+
+    var _x = lerp(_x_small, _x_big, _full_t);
+    var _y = lerp(_y_small, _y_big, _full_t);
+    var _w = lerp(_pw_small, _pw_big, _full_t);
+    var _h = lerp(_ph_small, _ph_big, _full_t);
+
+    return { x: _x, y: _y, w: _w, h: _h };
 }
 
 /// @function scr_minimap_point_in_panel(mx, my)
@@ -33,88 +51,40 @@ function scr_minimap_draw() {
     var _pw = _r.w;
     var _ph = _r.h;
 
-    // Палитра старой бумаги (пергамент)
     var _col_ink       = make_color_rgb(68, 44, 26);
     var _col_ink_soft  = make_color_rgb(118, 90, 58);
-    var _col_paper     = make_color_rgb(218, 198, 158);
-    var _col_paper_mid = make_color_rgb(204, 182, 140);
-    var _col_paper_dk  = make_color_rgb(176, 150, 108);
-    var _col_grid      = make_color_rgb(182, 158, 118);
+    var _col_paper_mid = make_color_rgb(192, 172, 132);
 
-    // --- Тень под листом ---
-    draw_set_color(c_black);
-    draw_set_alpha(0.28);
-    draw_rectangle(_px + 3, _py + 3, _px + _pw + 3, _py + _ph + 3, false);
-    draw_set_alpha(1);
+    // ========================================================================
+    // ФОН ПАНЕЛИ: спрайт MiniMap (слегка затемнён)
+    // ========================================================================
+    var _mm_spr = asset_get_index("MiniMap");
+    if (_mm_spr != -1) {
+        var _sw = sprite_get_width(_mm_spr);
+        var _sh = sprite_get_height(_mm_spr);
+        var _sx = _pw / max(1, _sw);
+        var _sy = _ph / max(1, _sh);
 
-    // --- Базовый лист пергамента ---
-    draw_set_color(_col_ink);
-    draw_rectangle(_px - 1, _py - 1, _px + _pw + 1, _py + _ph + 1, false);
+        draw_sprite_ext(_mm_spr, 0, _px + 3, _py + 3, _sx, _sy, 0, c_black, 0.28);
+        draw_sprite_ext(_mm_spr, 0, _px, _py, _sx, _sy, 0, make_color_rgb(234, 226, 212), 1);
+    } else {
+        draw_set_color(c_black);
+        draw_set_alpha(0.28);
+        draw_rectangle(_px + 3, _py + 3, _px + _pw + 3, _py + _ph + 3, false);
+        draw_set_alpha(1);
+        draw_set_color(_col_ink);
+        draw_rectangle(_px - 1, _py - 1, _px + _pw + 1, _py + _ph + 1, false);
+        draw_set_color(_col_paper_mid);
+        draw_rectangle(_px, _py, _px + _pw, _py + _ph, false);
+    }
 
-    draw_set_color(_col_paper_dk);
-    draw_rectangle(_px, _py, _px + _pw, _py + _ph, false);
-
-    draw_set_color(_col_paper);
-    draw_rectangle(_px + 2, _py + 2, _px + _pw - 2, _py + _ph - 2, false);
-
-    // Лёгкие затемнения-потёртости по краям (эффект старой бумаги)
-    draw_set_color(_col_paper_dk);
-    draw_set_alpha(0.45);
-    draw_rectangle(_px + 2, _py + 2, _px + _pw - 2, _py + 7, false);
-    draw_rectangle(_px + 2, _py + _ph - 7, _px + _pw - 2, _py + _ph - 2, false);
-    draw_set_alpha(1);
-
-    // Тонкая внутренняя рамка чернилами
-    draw_set_color(_col_ink_soft);
-    draw_rectangle(_px + 5, _py + 5, _px + _pw - 5, _py + _ph - 5, true);
-
-    // "Надрывы" на углах листа (пиксельные вырезы)
-    draw_set_color(_col_ink);
-    draw_rectangle(_px, _py, _px + 4, _py + 2, false);
-    draw_rectangle(_px, _py, _px + 2, _py + 4, false);
-    draw_rectangle(_px + _pw - 4, _py, _px + _pw, _py + 2, false);
-    draw_rectangle(_px + _pw - 2, _py, _px + _pw, _py + 4, false);
-    draw_rectangle(_px, _py + _ph - 2, _px + 4, _py + _ph, false);
-    draw_rectangle(_px, _py + _ph - 4, _px + 2, _py + _ph, false);
-    draw_rectangle(_px + _pw - 4, _py + _ph - 2, _px + _pw, _py + _ph, false);
-    draw_rectangle(_px + _pw - 2, _py + _ph - 4, _px + _pw, _py + _ph, false);
-
-    // --- Заголовок на пергаменте ---
-    draw_set_font(fnt_item);
-    draw_set_halign(fa_left);
-    draw_set_valign(fa_top);
-    draw_set_color(_col_ink);
-    draw_text(_px + 10, _py + 8, "Карта");
-
-    draw_set_font(fnt_item_small);
-    draw_set_halign(fa_right);
-    draw_set_color(_col_ink_soft);
-    draw_text(_px + _pw - 10, _py + 11, "M");
-
-    // --- Поле карты ---
+    // Поле карты внутри спрайта
     var _mx = _px + 10;
-    var _my = _py + 26;
+    var _my = _py + 14;
     var _mw = _pw - 20;
-    var _mh = _ph - 36;
+    var _mh = _ph - 24;
 
-    draw_set_color(_col_paper_mid);
-    draw_rectangle(_mx, _my, _mx + _mw, _my + _mh, false);
-
-    // Тонкая сетка
-    draw_set_color(_col_grid);
-    var _grid_step = 32;
-    for (var _gx = _mx + _grid_step; _gx < _mx + _mw; _gx += _grid_step) {
-        draw_line_width(_gx, _my + 1, _gx, _my + _mh - 1, 1);
-    }
-    for (var _gy = _my + _grid_step; _gy < _my + _mh; _gy += _grid_step) {
-        draw_line_width(_mx + 1, _gy, _mx + _mw - 1, _gy, 1);
-    }
-
-    // Рамка поля карты
-    draw_set_color(_col_ink_soft);
-    draw_rectangle(_mx, _my, _mx + _mw, _my + _mh, true);
-
-    // Масштаб комнаты
+    // Масштаб
     var _rw = max(1, room_width);
     var _rh = max(1, room_height);
     var _sc = min(_mw / _rw, _mh / _rh);
@@ -123,20 +93,20 @@ function scr_minimap_draw() {
     var _ox = _mx + (_mw - _map_w) * 0.5;
     var _oy = _my + (_mh - _map_h) * 0.5;
 
-    // --- Бочки и ящики (коричневые чернила) ---
+    // Бочки/сундуки
     draw_set_color(_col_ink_soft);
     with (obj_barrel) {
         var _dx = _ox + clamp(x, 0, room_width) * _sc;
         var _dy = _oy + clamp(y, 0, room_height) * _sc;
         draw_rectangle(_dx - 1, _dy - 1, _dx + 1, _dy + 1, false);
     }
-    with (obj_box) {
+    with (obj_chest) {
         var _dx = _ox + clamp(x, 0, room_width) * _sc;
         var _dy = _oy + clamp(y, 0, room_height) * _sc;
         draw_rectangle(_dx - 1, _dy - 1, _dx + 1, _dy + 1, false);
     }
 
-    // --- Предметы на земле (сине-бирюзовые точки) ---
+    // Предметы
     draw_set_color(make_color_rgb(54, 114, 130));
     with (obj_item) {
         if (drop_landed) {
@@ -146,7 +116,7 @@ function scr_minimap_draw() {
         }
     }
 
-    // --- Демоны (красно-ржавые ромбы) ---
+    // Демоны
     draw_set_color(make_color_rgb(158, 46, 38));
     with (obj_demon) {
         if (!is_dying && hp > 0) {
@@ -157,40 +127,21 @@ function scr_minimap_draw() {
         }
     }
 
-    // --- Рамка текущего обзора камеры (чернильный контур) ---
-    if (view_enabled && view_camera[0] != -1) {
-        var _cam = view_camera[0];
-        var _vx = camera_get_view_x(_cam);
-        var _vy = camera_get_view_y(_cam);
-        var _vw = camera_get_view_width(_cam);
-        var _vh = camera_get_view_height(_cam);
-
-        var _cx1 = clamp(_ox + _vx * _sc, _ox, _ox + _map_w);
-        var _cy1 = clamp(_oy + _vy * _sc, _oy, _oy + _map_h);
-        var _cx2 = clamp(_ox + (_vx + _vw) * _sc, _ox, _ox + _map_w);
-        var _cy2 = clamp(_oy + (_vy + _vh) * _sc, _oy, _oy + _map_h);
-
-        draw_set_color(_col_ink);
-        draw_set_alpha(0.75);
-        draw_rectangle(_cx1, _cy1, _cx2, _cy2, true);
-        draw_set_alpha(1);
-    }
-
-    // --- Главный герой (тёмная метка + красная точка) ---
+    // Герой (спрайт GawainMiniMapIcon)
     var _pdx = _ox + clamp(obj_gawain.x, 0, room_width) * _sc;
     var _pdy = _oy + clamp(obj_gawain.y, 0, room_height) * _sc;
 
-    var _fdir = (obj_gawain.facing >= 0) ? 0 : 180;
-    var _lx = _pdx + lengthdir_x(5, _fdir);
-    var _ly = _pdy + lengthdir_y(5, _fdir);
-
-    draw_set_color(_col_ink);
-    draw_line_width(_pdx, _pdy, _lx, _ly, 2);
-
-    draw_set_color(_col_ink);
-    draw_rectangle(_pdx - 3, _pdy - 3, _pdx + 3, _pdy + 3, false);
-    draw_set_color(make_color_rgb(150, 40, 32));
-    draw_rectangle(_pdx - 2, _pdy - 2, _pdx + 2, _pdy + 2, false);
+    var _icon = asset_get_index("GawainMiniMapIcon");
+    if (_icon != -1) {
+        var _iw = sprite_get_width(_icon);
+        var _ih = sprite_get_height(_icon);
+        draw_sprite_ext(_icon, 0, _pdx - _iw * 0.5, _pdy - _ih * 0.5, 1, 1, 0, c_white, 1);
+    } else {
+        draw_set_color(_col_ink);
+        draw_rectangle(_pdx - 3, _pdy - 3, _pdx + 3, _pdy + 3, false);
+        draw_set_color(make_color_rgb(150, 40, 32));
+        draw_rectangle(_pdx - 2, _pdy - 2, _pdx + 2, _pdy + 2, false);
+    }
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);

@@ -89,7 +89,6 @@ function scr_inv_get_hover(_mx, _my) {
     var _L = scr_inv_ui_layout();
     var _out = { target: "none", index: -1 };
 
-    // Вкладки
     for (var t = 0; t < 4; t++) {
         var _tx = _L.tab_x + t * (_L.tab_w + _L.tab_gap);
         var _ty = _L.tab_y;
@@ -100,7 +99,6 @@ function scr_inv_get_hover(_mx, _my) {
         }
     }
 
-    // Слоты экипировки
     var _wx = _L.eq_x + 4;
     var _wy = _L.eq_y + _L.eq_offset_y;
     var _step = _L.eq_slot + _L.eq_gap;
@@ -115,7 +113,6 @@ function scr_inv_get_hover(_mx, _my) {
         _out.target = "food"; return _out;
     }
 
-    // Сетка
     for (var i = 0; i < _L.grid_cols * _L.grid_rows; i++) {
         var _col = i mod _L.grid_cols;
         var _row = i div _L.grid_cols;
@@ -133,10 +130,7 @@ function scr_inv_get_hover(_mx, _my) {
 
 /// @function scr_inv_adjust_weapon_bonus(old_slot, new_slot)
 function scr_inv_adjust_weapon_bonus(_old, _new) {
-    if (instance_exists(obj_gawain)) {
-        if (_old != undefined && _old != noone && is_struct(_old)) obj_gawain.damage -= _old.stats.damage;
-        if (_new != undefined && _new != noone && is_struct(_new)) obj_gawain.damage += _new.stats.damage;
-    }
+    return;
 }
 
 /// @function scr_inv_equip_from_inventory(inv_index, equip_type)
@@ -156,8 +150,6 @@ function scr_inv_equip_from_inventory(_inv_idx, _eq_type) {
     if (_eq_type == "weapon") _old = _g.equipped_weapon;
     else if (_eq_type == "magic") _old = _g.equipped_magic;
     else if (_eq_type == "food") _old = _g.equipped_food;
-
-    if (_eq_type == "weapon") scr_inv_adjust_weapon_bonus(_old, _item);
 
     if (_old != undefined && _old != noone && is_struct(_old)) {
         _g.inventory[_inv_idx] = _old;
@@ -180,7 +172,6 @@ function scr_inv_unequip(_eq_type) {
 
     if (_eq_type == "weapon") {
         _item = _g.equipped_weapon;
-        scr_inv_adjust_weapon_bonus(_item, undefined);
         _g.equipped_weapon = undefined;
     } else if (_eq_type == "magic") {
         _item = _g.equipped_magic;
@@ -354,7 +345,6 @@ function scr_inv_handle_step() {
             _g.selected_slot = clamp(_g.selected_slot, 0, max(0, array_length(_g.inventory) - 1));
         } else if (_hov.target == "weapon" && _g.equipped_weapon != undefined && _g.equipped_weapon != noone) {
             var _it = _g.equipped_weapon;
-            scr_inv_adjust_weapon_bonus(_it, undefined);
             scr_drop_item(_it.sprite, _it.quantity, _g.x, _g.y);
             _g.equipped_weapon = undefined;
         } else if (_hov.target == "magic" && _g.equipped_magic != undefined && _g.equipped_magic != noone) {
@@ -396,7 +386,6 @@ function scr_inv_handle_step() {
                 if (_g.drag_source == "grid") {
                     array_delete(_g.inventory, _g.drag_inv_index, 1);
                 } else if (_g.drag_source == "weapon") {
-                    scr_inv_adjust_weapon_bonus(_g.drag_item, undefined);
                     _g.equipped_weapon = undefined;
                 } else if (_g.drag_source == "magic") {
                     _g.equipped_magic = undefined;
@@ -413,7 +402,6 @@ function scr_inv_handle_step() {
                     if (_g.drag_source == "grid") {
                         array_delete(_g.inventory, _g.drag_inv_index, 1);
                     } else if (_g.drag_source == "weapon") {
-                        scr_inv_adjust_weapon_bonus(_g.equipped_weapon, undefined);
                         _g.equipped_weapon = undefined;
                     } else if (_g.drag_source == "magic") {
                         _g.equipped_magic = undefined;
@@ -428,14 +416,9 @@ function scr_inv_handle_step() {
 
                     if (_old_eq != undefined && _old_eq != noone && is_struct(_old_eq)) array_push(_g.inventory, _old_eq);
 
-                    if (_hov.target == "weapon") {
-                        _g.equipped_weapon = _g.drag_item;
-                        scr_inv_adjust_weapon_bonus(undefined, _g.drag_item);
-                    } else if (_hov.target == "magic") {
-                        _g.equipped_magic = _g.drag_item;
-                    } else if (_hov.target == "food") {
-                        _g.equipped_food = _g.drag_item;
-                    }
+                    if (_hov.target == "weapon") _g.equipped_weapon = _g.drag_item;
+                    else if (_hov.target == "magic") _g.equipped_magic = _g.drag_item;
+                    else if (_hov.target == "food") _g.equipped_food = _g.drag_item;
                 }
             } else if (_hov.target == "grid") {
                 if (_g.drag_source == "grid") {
@@ -455,7 +438,6 @@ function scr_inv_handle_step() {
                     }
                 } else {
                     if (_g.drag_source == "weapon") {
-                        scr_inv_adjust_weapon_bonus(_g.equipped_weapon, undefined);
                         _g.equipped_weapon = undefined;
                     } else if (_g.drag_source == "magic") {
                         _g.equipped_magic = undefined;
@@ -491,6 +473,79 @@ function scr_inv_draw_sprite_centered(_spr, _cx, _cy, _max_size) {
     draw_sprite_ext(_spr, 0, _draw_x, _draw_y, _sc, _sc, 0, c_white, 1);
 }
 
+/// @function scr_inv_draw_panel_frame(_x, _y, _w, _h)
+/// @description Рисует тёмную панель и рамку 9-slice из квадратного слота spr_inv_slot.
+function scr_inv_draw_panel_frame(_x, _y, _w, _h) {
+    var _slot_spr = asset_get_index("spr_inv_slot");
+    if (_slot_spr == -1) _slot_spr = asset_get_index("InvSlot");
+
+    // Тёмная подложка в цвет слота
+    draw_set_color(make_color_rgb(36, 33, 40));
+    draw_set_alpha(0.97);
+    draw_rectangle(_x, _y, _x + _w, _y + _h, false);
+    draw_set_alpha(1);
+
+    if (_slot_spr != -1) {
+        var _sw = sprite_get_width(_slot_spr);
+        var _sh = sprite_get_height(_slot_spr);
+        var _b = min(8, floor(min(_sw, _sh) * 0.25));
+
+        // Центр
+        draw_sprite_part_ext(_slot_spr, 0, _b, _b, _sw - _b * 2, _sh - _b * 2,
+            _x + _b, _y + _b, (_w - _b * 2) / max(1, _sw - _b * 2), (_h - _b * 2) / max(1, _sh - _b * 2),
+            make_color_rgb(36, 33, 40), 1);
+
+        // Верх / низ
+        draw_sprite_part_ext(_slot_spr, 0, _b, 0, _sw - _b * 2, _b, _x + _b, _y, (_w - _b * 2) / max(1, _sw - _b * 2), 1, c_white, 1);
+        draw_sprite_part_ext(_slot_spr, 0, _b, _sh - _b, _sw - _b * 2, _b, _x + _b, _y + _h - _b, (_w - _b * 2) / max(1, _sw - _b * 2), 1, c_white, 1);
+        // Лево / право
+        draw_sprite_part_ext(_slot_spr, 0, 0, _b, _b, _sh - _b * 2, _x, _y + _b, 1, (_h - _b * 2) / max(1, _sh - _b * 2), c_white, 1);
+        draw_sprite_part_ext(_slot_spr, 0, _sw - _b, _b, _b, _sh - _b * 2, _x + _w - _b, _y + _b, 1, (_h - _b * 2) / max(1, _sh - _b * 2), c_white, 1);
+        // Углы 1:1
+        draw_sprite_part_ext(_slot_spr, 0, 0, 0, _b, _b, _x, _y, 1, 1, c_white, 1);
+        draw_sprite_part_ext(_slot_spr, 0, _sw - _b, 0, _b, _b, _x + _w - _b, _y, 1, 1, c_white, 1);
+        draw_sprite_part_ext(_slot_spr, 0, 0, _sh - _b, _b, _b, _x, _y + _h - _b, 1, 1, c_white, 1);
+        draw_sprite_part_ext(_slot_spr, 0, _sw - _b, _sh - _b, _b, _b, _x + _w - _b, _y + _h - _b, 1, 1, c_white, 1);
+    } else {
+        draw_set_color(make_color_rgb(190, 140, 50));
+        draw_rectangle(_x, _y, _x + _w, _y + _h, true);
+    }
+    draw_set_color(c_white);
+    draw_set_alpha(1);
+}
+
+/// @function scr_inv_draw_slot_bg(_x, _y, _w, _h, _hover, _selected)
+/// @description Рисует квадратный слот из spr_inv_slot с подсветкой.
+function scr_inv_draw_slot_bg(_x, _y, _w, _h, _hover, _selected) {
+    var _spr = asset_get_index("spr_inv_slot");
+    if (_spr == -1) _spr = asset_get_index("InvSlot");
+
+    if (_spr != -1) {
+        var _sw = max(1, sprite_get_width(_spr));
+        var _sh = max(1, sprite_get_height(_spr));
+        draw_sprite_ext(_spr, 0, _x, _y, _w / _sw, _h / _sh, 0, c_white, 1);
+    } else {
+        draw_set_color(make_color_rgb(52, 50, 58));
+        draw_rectangle(_x, _y, _x + _w, _y + _h, false);
+        draw_set_color(make_color_rgb(190, 140, 50));
+        draw_rectangle(_x, _y, _x + _w, _y + _h, true);
+    }
+
+    if (_selected) {
+        draw_set_color(make_color_rgb(255, 235, 140));
+        draw_set_alpha(0.85);
+        draw_rectangle(_x + 3, _y + 3, _x + _w - 3, _y + _h - 3, true);
+        draw_set_alpha(1);
+    } else if (_hover) {
+        draw_set_color(make_color_rgb(240, 200, 100));
+        draw_set_alpha(0.55);
+        draw_rectangle(_x + 2, _y + 2, _x + _w - 2, _y + _h - 2, true);
+        draw_set_alpha(1);
+    }
+    draw_set_color(c_white);
+    draw_set_alpha(1);
+}
+
 /// @function scr_inv_draw_ui()
 function scr_inv_draw_ui() {
     if (!instance_exists(obj_gawain)) return;
@@ -506,24 +561,18 @@ function scr_inv_draw_ui() {
     var _hov = scr_inv_get_hover(_mx, _my);
     var _filtered = scr_inv_get_filtered();
 
-    // Затемнение
+    // Затемнение фона
     draw_set_alpha(0.48);
     draw_set_color(c_black);
     draw_rectangle(0, 0, _L.gui_w, _L.gui_h, false);
     draw_set_alpha(1);
 
-    // Панель
-    draw_set_color(make_color_rgb(24, 24, 30));
-    draw_set_alpha(0.97);
-    draw_rectangle(_px, _py, _px + _pw, _py + _ph, false);
-    draw_set_alpha(1);
+    // Панель инвентаря
+    scr_inv_draw_panel_frame(_px, _py, _pw, _ph);
 
-    draw_set_color(make_color_rgb(95, 88, 72));
-    draw_rectangle(_px, _py, _px + _pw, _py + _ph, true);
-
-    // --- Вкладки ---
+    // --- Вкладки (обычные аккуратные прямоугольники) ---
     var _tab_names = ["Всё", "Оружие", "Магия", "Еда"];
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
 
@@ -546,20 +595,16 @@ function scr_inv_draw_ui() {
     // --- Портрет и слоты экипировки ---
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_color(make_color_rgb(235, 220, 190));
-    draw_text(_L.eq_x + 50, _L.eq_y, "Гавайн");
+    draw_text(_L.eq_x + 50, _L.eq_y, "Гавейн");
 
     var _bx = _L.eq_x + 50;
     var _by = _L.eq_y + 24;
     var _bs = _L.port_size;
 
-    draw_set_color(make_color_rgb(36, 30, 24));
-    draw_rectangle(_bx, _by, _bx + _bs, _by + _bs, false);
-    draw_set_color(make_color_rgb(110, 90, 65));
-    draw_rectangle(_bx, _by, _bx + _bs, _by + _bs, true);
+    scr_inv_draw_slot_bg(_bx, _by, _bs, _bs, false, false);
 
-    // Хаотичная idle-анимация портрета
     var _frame = variable_instance_exists(_g.id, "portrait_frame") ? _g.portrait_frame : 0;
     var _anim_left = variable_instance_exists(_g.id, "portrait_anim_left") ? _g.portrait_anim_left : 0;
     var _bob = (_anim_left > 0) ? sin(current_time * 0.015) * 1.5 : 0;
@@ -590,10 +635,7 @@ function scr_inv_draw_ui() {
         var _valid_eq = (_item != undefined && _item != noone && is_struct(_item));
         var _hov_eq = (_hov.target == _s.type);
 
-        draw_set_color(_hov_eq ? make_color_rgb(56, 50, 38) : make_color_rgb(34, 34, 42));
-        draw_rectangle(_s.x, _eq_y, _s.x + _L.eq_slot, _eq_y + _L.eq_slot, false);
-        draw_set_color(_hov_eq ? make_color_rgb(235, 205, 115) : make_color_rgb(85, 85, 100));
-        draw_rectangle(_s.x, _eq_y, _s.x + _L.eq_slot, _eq_y + _L.eq_slot, true);
+        scr_inv_draw_slot_bg(_s.x, _eq_y, _L.eq_slot, _L.eq_slot, _hov_eq, false);
 
         if (_valid_eq && !(_g.drag_active && _g.drag_source == _s.type)) {
             if (_item.sprite != -1) {
@@ -605,7 +647,7 @@ function scr_inv_draw_ui() {
                 );
             }
             if (_item.quantity > 1) {
-                draw_set_font(fnt_item);
+                draw_set_font(fnt_ithaca);
                 draw_set_halign(fa_right);
                 draw_set_valign(fa_bottom);
                 scr_draw_text_outline(_s.x + _L.eq_slot - 3, _eq_y + _L.eq_slot - 3, "x" + string(_item.quantity), c_white, c_black);
@@ -614,7 +656,7 @@ function scr_inv_draw_ui() {
             }
         }
 
-        draw_set_font(fnt_item);
+        draw_set_font(fnt_ithaca);
         draw_set_halign(fa_center);
         draw_set_valign(fa_top);
         draw_set_color(make_color_rgb(215, 205, 185));
@@ -633,6 +675,7 @@ function scr_inv_draw_ui() {
         var _has = (i < array_length(_filtered));
         var _is_sel = false;
         var _dragged_from = false;
+        var _is_hov = (_hov.target == "grid" && _hov.index == i);
 
         if (_has) {
             var _f = _filtered[i];
@@ -640,17 +683,7 @@ function scr_inv_draw_ui() {
             _dragged_from = (_g.drag_active && _g.drag_source == "grid" && _g.drag_inv_index == _f.inv_index);
         }
 
-        draw_set_color(_is_sel ? make_color_rgb(56, 50, 38) : make_color_rgb(34, 34, 42));
-        draw_rectangle(_sx, _sy, _sx + _L.slot_w, _sy + _L.slot_h, false);
-
-        if (_is_sel) {
-            draw_set_color(make_color_rgb(235, 205, 115));
-            draw_rectangle(_sx, _sy, _sx + _L.slot_w, _sy + _L.slot_h, true);
-            draw_rectangle(_sx + 1, _sy + 1, _sx + _L.slot_w - 1, _sy + _L.slot_h - 1, true);
-        } else {
-            draw_set_color(make_color_rgb(85, 85, 100));
-            draw_rectangle(_sx, _sy, _sx + _L.slot_w, _sy + _L.slot_h, true);
-        }
+        scr_inv_draw_slot_bg(_sx, _sy, _L.slot_w, _L.slot_h, _is_hov, _is_sel);
 
         if (_has && !_dragged_from) {
             var _slot = _filtered[i].slot;
@@ -663,7 +696,7 @@ function scr_inv_draw_ui() {
                 );
             }
             if (_slot.quantity > 1) {
-                draw_set_font(fnt_item);
+                draw_set_font(fnt_ithaca);
                 draw_set_halign(fa_right);
                 draw_set_valign(fa_bottom);
                 scr_draw_text_outline(_sx + _L.slot_w - 3, _sy + _L.slot_h - 3, "x" + string(_slot.quantity), c_white, c_black);
@@ -679,10 +712,7 @@ function scr_inv_draw_ui() {
     var _dw = _L.det_w;
     var _dh = _L.det_h;
 
-    draw_set_color(make_color_rgb(30, 30, 38));
-    draw_rectangle(_dx, _dy, _dx + _dw, _dy + _dh, false);
-    draw_set_color(make_color_rgb(80, 80, 95));
-    draw_rectangle(_dx, _dy, _dx + _dw, _dy + _dh, true);
+    scr_inv_draw_panel_frame(_dx, _dy, _dw, _dh);
 
     var _info_item = undefined;
     if (_g.drag_active && _g.drag_item != undefined && _g.drag_item != noone) {
@@ -693,7 +723,7 @@ function scr_inv_draw_ui() {
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
 
     if (_info_item != undefined && _info_item != noone && is_struct(_info_item)) {
         var _tx = _dx + 12;
@@ -738,8 +768,8 @@ function scr_inv_draw_ui() {
         draw_text(_dx + 14, _dy + 14, "Нет предмета");
     }
 
-    // --- Подсказки внизу (увеличенные в 2 раза, 2 строки) ---
-    draw_set_font(fnt_item);
+    // --- Подсказки внизу ---
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_center);
     draw_set_valign(fa_top);
 
@@ -765,10 +795,12 @@ function scr_inv_draw_ui() {
         }
         draw_set_halign(fa_left);
         draw_set_valign(fa_top);
-        draw_set_font(fnt_item);
+        draw_set_font(fnt_ithaca);
         scr_draw_text_outline(_mx + 16, _my - 10, "x" + string(_g.drag_item.quantity), c_white, c_black);
     }
 
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+    draw_set_color(c_white);
+    draw_set_alpha(1);
 }

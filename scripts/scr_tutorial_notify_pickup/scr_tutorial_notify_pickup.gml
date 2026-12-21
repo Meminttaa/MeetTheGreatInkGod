@@ -9,7 +9,7 @@ function scr_tutorial_notify_pickup() {
     _t.first_item_picked = true;
     _t.step = 4;
     _t.popup_alpha = 0;
-    _t.popup_text = "Нажми I — открой инвентарь";
+    _t.popup_text = "Нажми I - открой инвентарь";
     _t.popup_icon = 3;
     _t.prompt_target_x = -1;
     _t.prompt_target_y = -1;

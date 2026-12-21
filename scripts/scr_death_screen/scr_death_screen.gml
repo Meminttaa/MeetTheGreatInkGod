@@ -12,7 +12,7 @@ function scr_death_screen_open() {
         "Свеча твоей жизни угасла, но искра ещё тлеет во тьме...",
         "Тени сомкнулись над тобой, но рассвет ещё не наступил...",
         "Древние боги отвернулись, но судьба даёт второй шанс...",
-        "Твой путь прерван, но не окончен — впереди ещё одна заря..."
+        "Твой путь прерван, но не окончен - впереди ещё одна заря..."
     ];
     var _idx = irandom(array_length(_phrases) - 1);
 
@@ -85,7 +85,7 @@ function scr_death_screen_step() {
 
 /// @function scr_death_screen_draw()
 /// @description Отрисовка экрана смерти. Вызывать в Draw GUI obj_gawain
-///              ПОСЛЕ всего (включая Dev-панель) — это самый верхний слой.
+///              ПОСЛЕ всего (включая Dev-панель) - это самый верхний слой.
 function scr_death_screen_draw() {
     if (!variable_global_exists("death_screen") || !global.death_screen.active) return;
 
@@ -121,7 +121,7 @@ function scr_death_screen_draw() {
     draw_set_alpha(1);
 
     // --- Текст ---
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
 

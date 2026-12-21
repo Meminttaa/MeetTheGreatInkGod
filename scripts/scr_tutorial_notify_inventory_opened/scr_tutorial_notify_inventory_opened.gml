@@ -1,7 +1,7 @@
 /// @function scr_tutorial_notify_inventory_opened()
 /// @description Засчитывает шаг 4 туториала (открытие инвентаря).
 ///              Вызывается из obj_gawain → Step в момент нажатия I.
-///              Если туториал не активен или шаг не 4 — тихо ничего не делает.
+///              Если туториал не активен или шаг не 4 - тихо ничего не делает.
 function scr_tutorial_notify_inventory_opened() {
     if (!variable_global_exists("tutorial")) return;
     var _t = global.tutorial;

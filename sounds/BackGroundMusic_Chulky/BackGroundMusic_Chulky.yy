@@ -1,0 +1,26 @@
+{
+  "$GMSound":"v2",
+  "%Name":"BackGroundMusic_Chulky",
+  "audioGroupId":{
+    "name":"audiogroup_default",
+    "path":"audiogroups/audiogroup_default",
+  },
+  "bitDepth":1,
+  "channelFormat":0,
+  "compression":0,
+  "compressionQuality":4,
+  "conversionMode":0,
+  "duration":186.38658,
+  "exportDir":"",
+  "name":"BackGroundMusic_Chulky",
+  "parent":{
+    "name":"background_sound",
+    "path":"folders/Sounds/background_sound.yy",
+  },
+  "preload":false,
+  "resourceType":"GMSound",
+  "resourceVersion":"2.0",
+  "sampleRate":44100,
+  "soundFile":"BackGroundMusic_Chulky.mp3",
+  "volume":0.5,
+}

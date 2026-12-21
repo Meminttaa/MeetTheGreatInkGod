@@ -16,7 +16,7 @@ function scr_debug_button(_x, _y, _w, _h, _text, _toggled = false) {
     draw_set_color(_hov ? make_color_rgb(235, 205, 115) : make_color_rgb(85, 85, 100));
     draw_rectangle(_x, _y, _x + _w, _y + _h, true);
 
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
 
@@ -154,13 +154,13 @@ function scr_debug_draw() {
     draw_set_color(make_color_rgb(190, 155, 80));
     draw_rectangle(_x, _y, _x + _w, _y + _h, true);
 
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 
     scr_draw_text_outline(_x + 12, _y + 8, "DEBUG", make_color_rgb(245, 215, 120), c_black);
 
-    draw_set_font(fnt_item_small);
+    draw_set_font(fnt_ithaca_small);
     var _info = "FPS: " + string(fps) + " | Мобов: " + string(instance_number(obj_demon)) + " | GOD: " + (debug_god ? "ON" : "OFF");
     draw_set_color(make_color_rgb(180, 180, 195));
     draw_text(_x + 12, _y + 30, _info);
@@ -235,7 +235,7 @@ function scr_debug_draw() {
     }
     _cy += _bh + 6;
 
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_color(make_color_rgb(200, 230, 255));
     draw_text(_bx, _cy, "HP спавна: " + string(debug_spawn_hp));
     _cy += 20;
@@ -281,7 +281,7 @@ function scr_debug_draw() {
     }
 
     // Нижняя подсказка
-    draw_set_font(fnt_item_small);
+    draw_set_font(fnt_ithaca_small);
     draw_set_color(make_color_rgb(145, 145, 160));
     draw_text(_bx, _y + _h - 18, "Ctrl+Shift+X - скрыть и заблокировать");
 

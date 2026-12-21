@@ -60,7 +60,7 @@ function scr_damage_numbers_draw() {
         var _old_alpha = draw_get_alpha();
         draw_set_alpha(clamp(_t * 1.8, 0, 1));
 
-        draw_set_font(_d.is_player ? fnt_item : fnt_item_small);
+        draw_set_font(_d.is_player ? fnt_ithaca : fnt_ithaca_small);
         scr_draw_text_outline(
             round(_d.x),
             round(_d.y + _pop_offset),

@@ -1,5 +1,5 @@
-/// @param {Id.Instance} _inst — экземпляр obj_item
-/// @param {Asset.GMSprite} _spr — спрайт предмета
+/// @param {Id.Instance} _inst - экземпляр obj_item
+/// @param {Asset.GMSprite} _spr - спрайт предмета
 function scr_item_init(_inst, _spr) {
     _inst.item_sprite = _spr;
     _inst.sprite_index = _spr;

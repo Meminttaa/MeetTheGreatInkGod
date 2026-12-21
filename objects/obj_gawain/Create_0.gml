@@ -1,7 +1,3 @@
-// ============================================================================
-// obj_gawain :: Create
-// ============================================================================
-
 // --- Базовые характеристики ---
 move_speed      = 2;
 base_move_speed = 2;
@@ -27,16 +23,25 @@ hurt_timer          = 0;
 invincibility_timer = 0;
 is_dead             = false;
 
+// --- Пауза ---
+if (!variable_global_exists("paused")) {
+    global.paused = false;
+}
+
 // --- База предметов ---
 if (!variable_global_exists("item_db")) {
     scr_item_database_init();
 }
 
 // --- Коллизии ---
-var _col_walls        = layer_tilemap_get_id("Tiles_Walls");
-var _col_buildings    = layer_tilemap_get_id("Tiles_Buildings");
-var _col_trees_trunks = layer_tilemap_get_id("Tiles_Trees_Trunks");
-collision_layers = [_col_walls, _col_trees_trunks, _col_buildings];
+collision_layers = [];
+
+// Маленькая коллизия 8x8 (имя слоя ровно как в Room Editor: с маленькой c!)
+var _col_small = layer_tilemap_get_id("Tiles_collision_8x8");
+if (_col_small != -1) array_push(collision_layers, _col_small);
+
+var _col_big = layer_tilemap_get_id("Tiles_Collision");
+if (_col_big != -1) array_push(collision_layers, _col_big);
 
 // --- Атака ---
 hit_by_attack  = ds_list_create();
@@ -59,7 +64,7 @@ ground_info_t      = 0;
 ground_info_data   = undefined;
 ground_info_source = noone;
 
-// --- Камера (базовые размеры; в Step есть страховка) ---
+// --- Камера ---
 cam_zoom_cur      = 1.0;
 cam_zoom_target   = 1.0;
 cam_zoom_out_mult = 1.35;
@@ -73,10 +78,10 @@ if (view_enabled && _cam0 != -1) {
     cam_base_h = display_get_gui_height();
 }
 
-// --- Баффы: инициализация глобальной системы ---
+// --- Баффы ---
 scr_buffs_init();
 
-// --- Имя игрока: инициализация и окно ввода ---
+// --- Имя игрока ---
 scr_player_name_init();
 
 var _need_name = (string_length(global.player_name) == 0);
@@ -84,7 +89,6 @@ var _need_name = (string_length(global.player_name) == 0);
 if (_need_name) {
     scr_name_input_open();
 
-    // Пока имя не введено — герой стоит в idle, не машет
     vx = 0;
     vy = 0;
     is_attacking = false;
@@ -93,18 +97,22 @@ if (_need_name) {
     image_xscale = facing;
 }
 
-// --- Туториал: инициализация ---
-if (!variable_global_exists("tutorial")) {
+// --- Туториал: безопасная инициализация ---
+if (!variable_global_exists("tutorial")
+    || is_undefined(global.tutorial)
+    || global.tutorial == noone
+    || !is_struct(global.tutorial)
+    || !variable_struct_exists(global.tutorial, "active")
+    || !variable_struct_exists(global.tutorial, "step")) {
     scr_tutorial_init();
 }
 
-// Туториал стартует ТОЛЬКО если имя уже есть и обучение ещё не начиналось.
 if (!_need_name && global.tutorial.step == 0) {
     global.tutorial.step          = 1;
     global.tutorial.active        = true;
     global.tutorial.walk_distance = 0;
     global.tutorial.popup_alpha   = 0;
-    global.tutorial.popup_text    = "W A S D — ходьба";
+    global.tutorial.popup_text    = "W A S D - ходьба";
     global.tutorial.popup_icon    = 0;
     global.tutorial.lock_attack   = true;
     global.tutorial.lock_pickup   = true;
@@ -116,8 +124,9 @@ respawn_timer      = 0;
 spawn_x            = x;
 spawn_y            = y;
 death_screen_shown = false;
+global.buffs = [];
 
-// --- Экран смерти: гарантированная инициализация глобальной структуры ---
+// --- Экран смерти ---
 if (!variable_global_exists("death_screen")) {
     global.death_screen = {
         active: false,
@@ -126,3 +135,9 @@ if (!variable_global_exists("death_screen")) {
         chosen: -1
     };
 }
+
+// --- Мини-карта ---
+minimap_visible    = true;
+minimap_slide      = 1.0;
+minimap_fullscreen = false;
+minimap_full_t     = 0.0;

@@ -1,6 +1,6 @@
 /// @function scr_tutorial_play_popup_sound()
 /// @description Короткий звук появления новой подсказки.
-///              Если звука snd_tut_popup нет — тихо ничего не делает.
+///              Если звука snd_tut_popup нет - тихо ничего не делает.
 function scr_tutorial_play_popup_sound() {
     if (audio_exists(snd_tut_popup)) {
         audio_play_sound(snd_tut_popup, 1, false);

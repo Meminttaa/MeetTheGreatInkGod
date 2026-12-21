@@ -1,6 +1,6 @@
 /// @function scr_player_take_damage(amount)
 /// @description Наносит урон игроку. Вызывается из obj_demon (и других врагов).
-/// @param {Real} amount — количество урона
+/// @param {Real} amount - количество урона
 function scr_player_take_damage(amount) {
     if (!instance_exists(obj_gawain)) return;
     if (obj_gawain.invincibility_timer > 0 || obj_gawain.is_dead) return;

@@ -72,7 +72,7 @@ if (sprite_index != -1) {
 
 // --- 4. МАЛЕНЬКАЯ ПОДПИСЬ С ОБВОДКОЙ ---
 if (label_visible) {
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_center);
     draw_set_valign(fa_top);
 

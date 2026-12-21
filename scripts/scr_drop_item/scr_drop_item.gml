@@ -1,7 +1,7 @@
-/// @param {Asset.GMSprite} _spr — спрайт выбрасываемого предмета
-/// @param {Real} _qty — количество
-/// @param {Real} _x — координата X
-/// @param {Real} _y — координата Y
+/// @param {Asset.GMSprite} _spr - спрайт выбрасываемого предмета
+/// @param {Real} _qty - количество
+/// @param {Real} _x - координата X
+/// @param {Real} _y - координата Y
 function scr_drop_item(_spr, _qty, _x, _y) {
     var _found = noone;
     var _spr_name = sprite_get_name(_spr);

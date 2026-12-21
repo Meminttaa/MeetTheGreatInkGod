@@ -47,7 +47,7 @@ function scr_name_input_step() {
         for (var i = 1; i <= string_length(_typed); i++) {
             var _ch = string_char_at(_typed, i);
 
-            // Backspace не приходит через keyboard_string — обрабатываем отдельно ниже
+            // Backspace не приходит через keyboard_string - обрабатываем отдельно ниже
             if (scr_player_name_is_valid_char(_ch)) {
                 if (string_length(_ni.text) < 20) {
                     _ni.text += _ch;
@@ -60,20 +60,20 @@ function scr_name_input_step() {
         keyboard_string = ""; // очищаем буфер
     }
 
-    // Backspace — удалить последний символ
+    // Backspace - удалить последний символ
     if (keyboard_check_pressed(vk_backspace)) {
         if (string_length(_ni.text) > 0) {
             _ni.text = string_copy(_ni.text, 1, string_length(_ni.text) - 1);
         }
     }
 
-    // Enter — подтвердить
+    // Enter - подтвердить
     if (keyboard_check_pressed(vk_enter)) {
         if (scr_player_name_set(_ni.text)) {
             scr_name_input_close();
             return true;
         } else {
-            _ni.error = "Введите имя (до 20 символов)";
+            _ni.error = "Как вас зовут, о, герой?";
             _ni.error_timer = 90;
         }
     }
@@ -98,7 +98,7 @@ function scr_name_input_step() {
                 scr_name_input_close();
                 return true;
             } else {
-                _ni.error = "Введите имя (1-2 буквы)";
+                _ni.error = "Как вас зовут, о, герой?";
                 _ni.error_timer = 90;
             }
         }
@@ -145,7 +145,7 @@ function scr_name_input_draw() {
     draw_set_alpha(1);
 
     // --- Текст ---
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
 
@@ -158,7 +158,7 @@ function scr_name_input_draw() {
     draw_text(_cx, _py + 40, "Как тебя зовут, странник?");
 
     draw_set_color(_col_text);
-    draw_text(_cx, _py + 72, "Введи имя (до 20 символов");
+    draw_text(_cx, _py + 72, "Введи имя (до 20 символов)");
 
     // --- Поле ввода ---
     var _field_w = 200;
@@ -172,7 +172,7 @@ function scr_name_input_draw() {
     draw_rectangle(_field_x, _field_y, _field_x + _field_w, _field_y + _field_h, true);
 
     // Текст в поле + курсор (мигающий)
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_left);
     draw_set_valign(fa_middle);
 

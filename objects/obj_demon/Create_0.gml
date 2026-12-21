@@ -42,10 +42,9 @@ sfx_idle = [snd_demon_idle1, snd_demon_idle2];
 has_seen_player = false;
 
 // --- Коллизии ---
-var _col_walls = layer_tilemap_get_id("Tiles_Walls");
-var _col_buildings = layer_tilemap_get_id("Tiles_Buildings");
-var _col_trees_trunks = layer_tilemap_get_id("Tiles_Trees_Trunks");
-collision_layers = [_col_walls, _col_trees_trunks, _col_buildings];
+var _col_collision = layer_tilemap_get_id("Tiles_Collision");
+var _col_walls     = layer_tilemap_get_id("Tiles_Walls");
+collision_layers = [_col_collision, _col_walls];
 
 alarm[0] = -1; 
 

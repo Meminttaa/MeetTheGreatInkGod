@@ -1,7 +1,7 @@
 {
   "$GMSprite":"v2",
   "%Name":"Trees",
-  "bboxMode":0,
+  "bboxMode":2,
   "bbox_bottom":501,
   "bbox_left":8,
   "bbox_right":385,

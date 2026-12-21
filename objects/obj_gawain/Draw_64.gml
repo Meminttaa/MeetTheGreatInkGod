@@ -78,7 +78,7 @@ if (!inventory_open && instance_exists(obj_demon)) {
 // ЧАСТЬ 1: HUD ГЕРОЯ (medieval style)
 // ============================================================================
 scr_draw_hud_medieval();
-
+scr_buff_draw();
 // ============================================================================
 // ЧАСТЬ 2: ИНВЕНТАРЬ
 // ============================================================================
@@ -108,7 +108,7 @@ if (!inventory_open && ground_info_t > 0.01 && ground_info_data != undefined) {
     draw_rectangle(_win_x, _win_y, _win_x + _w, _win_y + _h, true);
     draw_set_alpha(1);
 
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 
@@ -165,7 +165,12 @@ if (!inventory_open && ground_info_t > 0.01 && ground_info_data != undefined) {
 // ============================================================================
 // ЧАСТЬ 4: ТУТОРИАЛ
 // ============================================================================
-scr_tutorial_draw();
+if (variable_global_exists("tutorial")
+    && !is_undefined(global.tutorial)
+    && global.tutorial != noone
+    && is_struct(global.tutorial)) {
+    scr_tutorial_draw();
+}
 
 // ============================================================================
 // ЧАСТЬ 5: DEV-ПАНЕЛЬ

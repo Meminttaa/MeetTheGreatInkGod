@@ -1,3 +1,4 @@
+if (global.paused) exit;
 // --- Полоска HP: таймер, плавный след урона и плавное появление/исчезновение ---
 if (hp_bar_timer > 0) hp_bar_timer--;
 hp_display = lerp(hp_display, hp, 0.18);
@@ -99,7 +100,7 @@ if (is_dying) {
         image_blend = make_color_rgb(30, 15, 45);
     }
 
-    // По завершении анимации — выпадение лута и удаление
+    // По завершении анимации - выпадение лута и удаление
     if (death_timer >= death_duration) {
         var _roll = irandom(99);
         if (_roll >= 26 && _roll <= 49) {

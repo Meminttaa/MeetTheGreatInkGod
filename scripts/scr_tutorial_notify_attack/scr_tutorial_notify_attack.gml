@@ -1,7 +1,7 @@
 /// @function scr_tutorial_notify_attack()
 /// @description Засчитывает шаг 2 туториала (атака).
 ///              Вызывается из obj_gawain → Step в момент нажатия атаки.
-///              Если туториал не активен или шаг не 2 — тихо ничего не делает.
+///              Если туториал не активен или шаг не 2 - тихо ничего не делает.
 function scr_tutorial_notify_attack() {
     if (!variable_global_exists("tutorial")) return;
     var _t = global.tutorial;
@@ -14,7 +14,7 @@ function scr_tutorial_notify_attack() {
     _t.popup_icon = 2;
     _t.lock_pickup = false;
 
-    // звук появления подсказки (если ресурс есть — проиграет, если нет — молча пропустит)
+    // звук появления подсказки (если ресурс есть - проиграет, если нет - молча пропустит)
     if (audio_exists(snd_tut_popup)) {
         audio_play_sound(snd_tut_popup, 1, false);
     }

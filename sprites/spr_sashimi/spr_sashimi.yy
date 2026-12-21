@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":0,
   "parent":{
-    "name":"Loot",
-    "path":"folders/Sprites/Loot.yy",
+    "name":"Barrel",
+    "path":"folders/Sprites/Barrel.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

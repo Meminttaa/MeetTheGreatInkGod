@@ -1,8 +1,8 @@
 /// @function scr_player_name_is_valid_char(ch)
 /// @description Проверяет, допустим ли символ для имени.
 ///              Разрешены: буквы (A-Z, a-z, кириллица), дефис "-".
-///              Цифры, пробелы, спецсимволы — запрещены.
-/// @param {string} _ch — один символ (длина 1)
+///              Цифры, пробелы, спецсимволы - запрещены.
+/// @param {string} _ch - один символ (длина 1)
 /// @returns {bool}
 function scr_player_name_is_valid_char(_ch) {
     if (string_length(_ch) != 1) return false;
@@ -25,8 +25,8 @@ function scr_player_name_is_valid_char(_ch) {
 /// @description Устанавливает имя игрока с валидацией.
 ///              Отбрасывает недопустимые символы, обрезает до 2 символов.
 ///              Пустой результат не записывается (имя остаётся прежним).
-/// @param {string} _raw — сырой ввод
-/// @returns {bool} — true, если имя успешно установлено
+/// @param {string} _raw - сырой ввод
+/// @returns {bool} - true, если имя успешно установлено
 function scr_player_name_set(_raw) {
     var _clean = "";
     var _len = string_length(_raw);
@@ -46,11 +46,11 @@ function scr_player_name_set(_raw) {
 }
 
 /// @function scr_player_name_get()
-/// @description Возвращает имя игрока (или "Гавайн", если не задано).
+/// @description Возвращает имя игрока (или "Гавейн", если не задано).
 /// @returns {string}
 function scr_player_name_get() {
-    if (!variable_global_exists("player_name")) return "Гавайн";
-    if (string_length(global.player_name) == 0) return "Гавайн";
+    if (!variable_global_exists("player_name")) return "Гавейн";
+    if (string_length(global.player_name) == 0) return "Гавейн";
     return global.player_name;
 }
 

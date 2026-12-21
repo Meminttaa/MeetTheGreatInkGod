@@ -9,10 +9,10 @@ function scr_buffs_init() {
 
 /// @function scr_buff_add(stat, amount, duration)
 /// @description Добавляет временный бафф к характеристике.
-///              Если такой же бафф уже активен — продлевает/усиливает.
-/// @param {string} _stat — "damage" | "speed" | "hp"
-/// @param {Real} _amount — величина бонуса
-/// @param {Real} _duration — длительность в кадрах (60 = 1 сек при 60 FPS)
+///              Если такой же бафф уже активен - продлевает/усиливает.
+/// @param {string} _stat - "damage" | "speed" | "hp"
+/// @param {Real} _amount - величина бонуса
+/// @param {Real} _duration - длительность в кадрах (60 = 1 сек при 60 FPS)
 function scr_buff_add(_stat, _amount, _duration) {
     scr_buffs_init();
     if (_amount == 0) return;
@@ -62,7 +62,6 @@ function scr_buff_apply_to_player() {
 
     var _g = instance_find(obj_gawain, 0);
 
-    // База (если base_move_speed ещё не создан — подстрахуемся)
     if (!variable_instance_exists(_g, "base_move_speed")) {
         _g.base_move_speed = _g.move_speed;
     }
@@ -70,9 +69,15 @@ function scr_buff_apply_to_player() {
         _g.base_damage = _g.damage;
     }
 
-    var _dmg  = _g.base_damage;
-    var _spd  = _g.base_move_speed;
+    var _dmg = _g.base_damage;
+    var _spd = _g.base_move_speed;
 
+    // Бонус экипированного оружия
+    if (_g.equipped_weapon != undefined && _g.equipped_weapon != noone && is_struct(_g.equipped_weapon)) {
+        _dmg += _g.equipped_weapon.stats.damage;
+    }
+
+    // Активные баффы
     for (var i = 0; i < array_length(global.buffs); i++) {
         var _b = global.buffs[i];
         if (_b.stat == "damage") _dmg += _b.amount;
@@ -82,7 +87,6 @@ function scr_buff_apply_to_player() {
     _g.damage     = _dmg;
     _g.move_speed = _spd;
 }
-
 /// @function scr_buff_draw()
 /// @description Рисует индикатор активных баффов на HUD.
 ///              Вызывать в obj_gawain → Draw GUI (рядом с HUD).
@@ -98,7 +102,7 @@ function scr_buff_draw() {
     var _w = 190;
     var _h = 22;
 
-    draw_set_font(fnt_item);
+    draw_set_font(fnt_ithaca);
     draw_set_halign(fa_left);
     draw_set_valign(fa_middle);
 
