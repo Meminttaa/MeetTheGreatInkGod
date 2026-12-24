@@ -5,6 +5,9 @@
 function scr_tutorial_notify_attack() {
     if (!variable_global_exists("tutorial")) return;
     var _t = global.tutorial;
+    if (is_undefined(_t) || _t == noone || !is_struct(_t)) return;
+    if (!variable_struct_exists(_t, "active") || !variable_struct_exists(_t, "step")) return;
+
     if (!_t.active || _t.step != 2) return;
 
     _t.completed[1] = true;
@@ -14,8 +17,8 @@ function scr_tutorial_notify_attack() {
     _t.popup_icon = 2;
     _t.lock_pickup = false;
 
-    // звук появления подсказки (если ресурс есть - проиграет, если нет - молча пропустит)
-    if (audio_exists(snd_tut_popup)) {
-        audio_play_sound(snd_tut_popup, 1, false);
+    // звук появления подсказки (через scr_play_sfx, чтобы учитывать громкость)
+    if (asset_get_index("snd_tut_popup") != -1) {
+        scr_play_sfx(snd_tut_popup, 1, 1);
     }
 }

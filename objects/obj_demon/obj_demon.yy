@@ -33,8 +33,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"demon_idle",
-    "path":"sprites/demon_idle/demon_idle.yy",
+    "name":"spr_demon_idle",
+    "path":"sprites/spr_demon_idle/spr_demon_idle.yy",
   },
   "spriteMaskId":null,
   "visible":true,

@@ -15,14 +15,15 @@ function scr_buffs_init() {
 /// @param {Real} _duration - длительность в кадрах (60 = 1 сек при 60 FPS)
 function scr_buff_add(_stat, _amount, _duration) {
     scr_buffs_init();
-    if (_amount == 0) return;
+    if (_amount == 0 || _duration <= 0) return;
 
-    // Ищем существующий бафф того же типа, чтобы не плодить записи
+    // Ищем существующий бафф того же типа и той же величины
     var _found = false;
     for (var i = 0; i < array_length(global.buffs); i++) {
         var _b = global.buffs[i];
         if (_b.stat == _stat && _b.amount == _amount) {
-            _b.timer = max(_b.timer, _duration); // продлеваем
+            // Продлеваем, но не более максимума из двух длительностей
+            _b.timer = max(_b.timer, _duration);
             _found = true;
             break;
         }
@@ -40,7 +41,6 @@ function scr_buff_add(_stat, _amount, _duration) {
 
 /// @function scr_buff_step()
 /// @description Тикает таймеры баффов, удаляет истёкшие.
-///              Вызывать в obj_gawain → Step каждый кадр.
 function scr_buff_step() {
     scr_buffs_init();
 
@@ -54,8 +54,7 @@ function scr_buff_step() {
 }
 
 /// @function scr_buff_apply_to_player()
-/// @description Пересчитывает damage/move_speed от базы + активных баффов.
-///              Вызывать в Step после scr_buff_step (или внутри него).
+/// @description Пересчитывает damage/move_speed от базы + экипировки + активных баффов.
 function scr_buff_apply_to_player() {
     if (!instance_exists(obj_gawain)) return;
     scr_buffs_init();
@@ -72,33 +71,37 @@ function scr_buff_apply_to_player() {
     var _dmg = _g.base_damage;
     var _spd = _g.base_move_speed;
 
-    // Бонус экипированного оружия
+    // Бонус экипированного оружия (безопасно: проверяем наличие stats и damage)
     if (_g.equipped_weapon != undefined && _g.equipped_weapon != noone && is_struct(_g.equipped_weapon)) {
-        _dmg += _g.equipped_weapon.stats.damage;
+        if (variable_struct_exists(_g.equipped_weapon, "stats")
+            && is_struct(_g.equipped_weapon.stats)
+            && variable_struct_exists(_g.equipped_weapon.stats, "damage")) {
+            _dmg += _g.equipped_weapon.stats.damage;
+        }
     }
 
     // Активные баффы
     for (var i = 0; i < array_length(global.buffs); i++) {
         var _b = global.buffs[i];
-        if (_b.stat == "damage") _dmg += _b.amount;
-        else if (_b.stat == "speed") _spd += _b.amount;
+        if (_b.stat == "damage")      _dmg += _b.amount;
+        else if (_b.stat == "speed")  _spd += _b.amount;
     }
 
     _g.damage     = _dmg;
     _g.move_speed = _spd;
 }
+
 /// @function scr_buff_draw()
 /// @description Рисует индикатор активных баффов на HUD.
-///              Вызывать в obj_gawain → Draw GUI (рядом с HUD).
 function scr_buff_draw() {
     scr_buffs_init();
     if (array_length(global.buffs) == 0) return;
     if (!instance_exists(obj_gawain)) return;
     var _g = instance_find(obj_gawain, 0);
-    if (_g.inventory_open) return;
+    if (variable_instance_exists(_g, "inventory_open") && _g.inventory_open) return;
 
     var _x = 16;
-    var _y = 120; // под HUD (панель ~96 px + отступ)
+    var _y = 120;
     var _w = 190;
     var _h = 22;
 
@@ -115,20 +118,20 @@ function scr_buff_draw() {
         draw_rectangle(_x, _y, _x + _w, _y + _h, false);
         draw_set_alpha(1);
 
-        // Рамка (цвет зависит от типа)
+        // Рамка
         var _col = make_color_rgb(168, 115, 68);
-        if (_b.stat == "damage") _col = make_color_rgb(200, 80, 60);
-        else if (_b.stat == "speed") _col = make_color_rgb(80, 160, 200);
-        else if (_b.stat == "hp") _col = make_color_rgb(100, 190, 100);
+        if (_b.stat == "damage")      _col = make_color_rgb(200, 80, 60);
+        else if (_b.stat == "speed")  _col = make_color_rgb(80, 160, 200);
+        else if (_b.stat == "hp")     _col = make_color_rgb(100, 190, 100);
 
         draw_set_color(_col);
         draw_rectangle(_x, _y, _x + _w, _y + _h, true);
 
-        // Текст: "Урон +2  (8.3с)"
+        // Подпись
         var _label = "";
-        if (_b.stat == "damage") _label = "Урон +" + string(_b.amount);
-        else if (_b.stat == "speed") _label = "Скорость +" + string(_b.amount);
-        else if (_b.stat == "hp") _label = "HP +" + string(_b.amount);
+        if (_b.stat == "damage")      _label = "Урон +" + string(_b.amount);
+        else if (_b.stat == "speed")  _label = "Скорость +" + string(_b.amount);
+        else if (_b.stat == "hp")     _label = "HP +" + string(_b.amount);
 
         var _sec = _b.timer / 60;
         _label += "  (" + string_format(_sec, 1, 1) + "с)";

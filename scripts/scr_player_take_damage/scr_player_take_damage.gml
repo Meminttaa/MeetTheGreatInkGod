@@ -3,16 +3,23 @@
 /// @param {Real} amount - количество урона
 function scr_player_take_damage(amount) {
     if (!instance_exists(obj_gawain)) return;
-    if (obj_gawain.invincibility_timer > 0 || obj_gawain.is_dead) return;
+    var _g = instance_find(obj_gawain, 0);
+    if (!instance_exists(_g)) return;
 
-    obj_gawain.hp -= amount;
-    obj_gawain.is_hurt = true;
-    obj_gawain.hurt_timer = 20;
-    obj_gawain.invincibility_timer = 60;
+    var _inv = variable_instance_exists(_g, "invincibility_timer") ? _g.invincibility_timer : 0;
+    var _dead = variable_instance_exists(_g, "is_dead") ? _g.is_dead : false;
+    if (_inv > 0 || _dead) return;
 
-    // звук получения урона
-    audio_play_sound(obj_gawain.sfx_hurt, 1, false);
+    _g.hp -= amount;
+    _g.is_hurt = true;
+    _g.hurt_timer = 20;
+    _g.invincibility_timer = 60;
 
-    // красная всплывающая цифра урона над игроком
-    scr_spawn_damage_number(obj_gawain.x, obj_gawain.y - 22, amount, true);
+    // Звук получения урона (через scr_play_sfx для учёта громкости/выкл.)
+    if (variable_instance_exists(_g, "sfx_hurt") && _g.sfx_hurt != -1) {
+        scr_play_sfx(_g.sfx_hurt, 1, 1);
+    }
+
+    // Красная всплывающая цифра урона над игроком
+    scr_spawn_damage_number(_g.x, _g.y - 22, amount, true);
 }

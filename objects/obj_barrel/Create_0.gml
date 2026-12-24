@@ -1,19 +1,19 @@
 // ============================================================================
 // obj_barrel :: Create
 // ============================================================================
-hp         = 1;
-is_opened  = false;
-has_loot   = true;
-gui_open   = false;
+hp           = 1;
+is_opened    = false;
+has_loot     = true;
+gui_open     = false;
 gui_item_idx = 0;
+show_hint    = false;
 
-// Спрайт один — spr_barrel
 sprite_index = spr_barrel;
+mask_index   = sprite_index;
+image_speed  = 0;
 
-// Содержимое: 1–3 предмета (только еда)
 loot_items = [];
 
-// Таблица еды (как в старом варианте)
 loot_table = [
     spr_apple, spr_apple_worm, spr_avocado, spr_bacon, spr_beer,
     spr_bread, spr_brownie, spr_bug, spr_cheese, spr_cherry,
@@ -31,11 +31,4 @@ loot_table = [
     spr_turnip, spr_waffles, spr_whiskey, spr_wine
 ];
 
-// Генерируем 1–3 предмета
-var _count = irandom_range(1, 3);
-for (var i = 0; i < _count; i++) {
-    var _spr = loot_table[irandom(array_length(loot_table) - 1)];
-    array_push(loot_items, { sprite: _spr, taken: false });
-}
-
-show_hint = false;
+scr_barrel_generate_loot();

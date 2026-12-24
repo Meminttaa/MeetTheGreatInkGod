@@ -1,20 +1,25 @@
 // ============================================================================
 // obj_chest :: Create
 // ============================================================================
-hp        = 1;
-is_opened = false;
-has_loot  = true;
-loot_items = []; // массив из 1 структуры { sprite, name, desc, taken }
-gui_open   = false;
+hp           = 1;
+is_opened    = false;
+has_loot     = true;
+gui_open     = false;
+gui_item_idx = 0;
+show_hint    = false;
 
-// Спрайт закрытого сундука (idle) и открытого
-sprite_index = asset_get_index("spr_chest_idle");
-if (sprite_index == -1) sprite_index = asset_get_index("spr_box_idle");
-if (sprite_index == -1) sprite_index = asset_get_index("spr_chest");
-if (sprite_index == -1) sprite_index = spr_box_idle; // fallback
+// Спрайты: закрытый и открытый (безопасно через asset_get_index)
+spr_closed = asset_get_index("spr_chest");
+spr_open   = asset_get_index("spr_chest_open");
+if (spr_closed == -1) spr_closed = sprite_index;
+if (spr_open == -1)   spr_open   = spr_closed;
 
-// Таблица лута для сундука (без еды): оружие/магия/ценности
-// Структура: { sprite, name, desc } — имя и описание, если в item_db нет записи.
+sprite_index = spr_closed;
+mask_index   = spr_closed;
+image_speed  = 0;
+
+loot_items = [];
+
 loot_table = [
     { sprite: spr_sword_wooden,        name: "Деревянный меч",            desc: "Тренировочный клинок из плотного дерева. Им не убьёшь, но научиться держать удар можно. Пахнет стружкой и детством, которого ты не помнишь." },
     { sprite: spr_sword_rusty,         name: "Ржавый клинок стража",      desc: "Когда-то он защищал ворота. Теперь ржавчина съела гравировку, но рукоять ещё помнит хватку." },
@@ -33,14 +38,5 @@ loot_table = [
     { sprite: spr_money,               name: "Горсть монет",              desc: "Горстка звонких монет. Кто-то забыл их в сундуке — а может, оставил намеренно." },
     { sprite: spr_money_more,          name: "Мешок монет",               desc: "Тяжёлый мешок, набитый золотом и серебром. Руки сами к нему тянутся." }
 ];
-// Генерируем ровно 1 предмет в сундуке
-if (array_length(loot_table) > 0) {
-    var _idx = irandom(array_length(loot_table) - 1);
-    var _entry = loot_table[_idx];
-    array_push(loot_items, {
-        sprite: _entry.sprite,
-        name:   _entry.name,
-        desc:   _entry.desc,
-        taken:  false
-    });
-}
+
+scr_chest_generate_loot();

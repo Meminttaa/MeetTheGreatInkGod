@@ -9,12 +9,13 @@
 /// @param {Real} _price — цена
 /// @param {bool} _edible — съедобно ли
 function scr_item_db_add(_spr, _name, _desc, _effect, _stats, _price, _edible) {
-    if (!variable_global_exists("item_db")) {
+    if (_spr == -1) return;
+    if (!variable_global_exists("item_db") || !ds_exists(global.item_db, ds_type_map)) {
         global.item_db = ds_map_create();
     }
 
-    // Ключ — имя спрайта (строка). scr_item_init ищет именно по имени спрайта.
     var _key = sprite_get_name(_spr);
+    if (_key == undefined || _key == "") return;
 
     global.item_db[? _key] = {
         name: _name,

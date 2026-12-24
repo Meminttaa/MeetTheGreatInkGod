@@ -29,7 +29,7 @@
   "origin":4,
   "parent":{
     "name":"Demon",
-    "path":"folders/Sprites/Demon.yy",
+    "path":"folders/Sprites/Enemies/Demon.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

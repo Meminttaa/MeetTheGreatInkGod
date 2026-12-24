@@ -1,4 +1,8 @@
 function scr_item_database_init() {
+    // Освобождаем старую карту, если она уже есть
+    if (variable_global_exists("item_db") && ds_exists(global.item_db, ds_type_map)) {
+        ds_map_destroy(global.item_db);
+    }
     global.item_db = ds_map_create();
 
     // ============================================================
@@ -651,7 +655,7 @@ function scr_item_database_init() {
 
     global.item_db[? "spr_axe_elite_ork"] = {
         name: "Топор вождя",
-        description: "Украшен резьбой... Что даже неожиданнот от орков. Кажется, таким бы мог пользоваться великий вождь.",
+        description: "Украшен резьбой... Что даже неожиданно от орков. Кажется, таким бы мог пользоваться великий вождь.",
         effect_text: "Оружие. Урон +12, скорость −0.05.",
         stats: { hp: 0, damage: 12, speed: -0.05 },
         price: 70,

@@ -1,9 +1,12 @@
-// --- Тень живого демона или чернильная лужа при смерти ---
+// ============================================================================
+// obj_demon :: Draw
+// ============================================================================
 var _death_timer = variable_instance_exists(id, "death_timer") ? death_timer : 0;
-var _hit_flash = variable_instance_exists(id, "hit_flash") ? hit_flash : 0;
+var _hit_flash   = variable_instance_exists(id, "hit_flash") ? hit_flash : 0;
 
+// Тень или чернильная лужа
 if (is_dying) {
-    var _p = clamp(_death_timer / 28, 0, 1);
+    var _p    = clamp(_death_timer / 28, 0, 1);
     var _fade = clamp(1 - (_death_timer - 26) / 20, 0, 1);
 
     draw_set_color(make_color_rgb(24, 14, 34));
@@ -17,7 +20,7 @@ if (is_dying) {
     draw_set_alpha(1);
 }
 
-// --- Спрайт демона ---
+// Спрайт
 draw_sprite_ext(
     sprite_index, image_index,
     x, y,
@@ -25,7 +28,7 @@ draw_sprite_ext(
     image_blend, image_alpha
 );
 
-// --- Вспышка в момент смерти ---
+// Вспышка в момент смерти
 if (_hit_flash > 0) {
     var _flash_alpha = (_hit_flash / 6) * 0.85;
     gpu_set_blendmode(bm_add);

@@ -1,9 +1,16 @@
+// ============================================================================
+// obj_gawain :: Create
+// ============================================================================
+
 // --- Базовые характеристики ---
 move_speed      = 2;
 base_move_speed = 2;
 experience      = 0;
 level           = 1;
 exp_to_next     = 100;
+
+// Рандомизация (чтобы лут/NPC не были всегда одинаковыми)
+randomize();
 
 // --- Состояния ---
 is_attacking   = false;
@@ -27,25 +34,38 @@ is_dead             = false;
 if (!variable_global_exists("paused")) {
     global.paused = false;
 }
+if (!variable_global_exists("dev_mode_enabled")) {
+    global.dev_mode_enabled = false;
+}
 
 // --- База предметов ---
 if (!variable_global_exists("item_db")) {
     scr_item_database_init();
 }
 
+// --- База NPC ---
+if (!variable_global_exists("npc_db")) {
+    scr_npc_db_init();
+}
+if (!variable_global_exists("npc_alive_unique")) {
+    global.npc_alive_unique = {};
+}
+
 // --- Коллизии ---
 collision_layers = [];
 
-// Маленькая коллизия 8x8 (имя слоя ровно как в Room Editor: с маленькой c!)
-var _col_small = layer_tilemap_get_id("Tiles_collision_8x8");
-if (_col_small != -1) array_push(collision_layers, _col_small);
+var _col_small_big = layer_tilemap_get_id("Tiles_Collision_8x8");
+if (_col_small_big != -1) array_push(collision_layers, _col_small_big);
 
-var _col_big = layer_tilemap_get_id("Tiles_Collision");
-if (_col_big != -1) array_push(collision_layers, _col_big);
+var _col_small = layer_tilemap_get_id("Tiles_collision_8x8");
+if (_col_small != -1 && _col_small != _col_small_big) array_push(collision_layers, _col_small);
+
+var _col_main = layer_tilemap_get_id("Tiles_Collision");
+if (_col_main != -1) array_push(collision_layers, _col_main);
 
 // --- Атака ---
 hit_by_attack  = ds_list_create();
-attack_sprites = [spr_gawain_attack1, spr_gawain_attack2, spr_gawain_attack3];
+attack_sprites = [spr_gawain_attack_1, spr_gawain_attack_2, spr_gawain_attack_3];
 
 // --- Звуки ---
 sfx_hit  = [snd_hit1, snd_hit2, snd_hit3];
@@ -54,12 +74,12 @@ sfx_hurt = snd_hit1;
 // --- Экипировка ---
 equipped_weapon = noone;
 
-// --- Перетаскивание предметов мышкой ---
+// --- Перетаскивание ---
 drag_active = false;
 drag_index  = -1;
 drag_item   = undefined;
 
-// --- Окошко информации о предмете на земле ---
+// --- Инфо предмета ---
 ground_info_t      = 0;
 ground_info_data   = undefined;
 ground_info_source = noone;
@@ -81,6 +101,9 @@ if (view_enabled && _cam0 != -1) {
 // --- Баффы ---
 scr_buffs_init();
 
+// --- Уровни / меню повышения уровня ---
+scr_level_up_init();
+
 // --- Имя игрока ---
 scr_player_name_init();
 
@@ -88,7 +111,6 @@ var _need_name = (string_length(global.player_name) == 0);
 
 if (_need_name) {
     scr_name_input_open();
-
     vx = 0;
     vy = 0;
     is_attacking = false;
@@ -97,7 +119,7 @@ if (_need_name) {
     image_xscale = facing;
 }
 
-// --- Туториал: безопасная инициализация ---
+// --- Туториал ---
 if (!variable_global_exists("tutorial")
     || is_undefined(global.tutorial)
     || global.tutorial == noone
@@ -118,7 +140,7 @@ if (!_need_name && global.tutorial.step == 0) {
     global.tutorial.lock_pickup   = true;
 }
 
-// --- Точка спавна и возрождение ---
+// --- Точка спавна ---
 is_respawning      = false;
 respawn_timer      = 0;
 spawn_x            = x;
@@ -141,3 +163,12 @@ minimap_visible    = true;
 minimap_slide      = 1.0;
 minimap_fullscreen = false;
 minimap_full_t     = 0.0;
+
+// --- Dev-панель (флаг вместо зарезервированного debug_mode) ---
+if (!variable_instance_exists(id, "dev_panel_open")) {
+    dev_panel_open = false;
+    dev_unlocked = false;
+    debug_god = false;
+    debug_ui_hovered = false;
+    debug_spawn_hp = 30;
+}

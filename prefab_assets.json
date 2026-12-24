@@ -1,0 +1,17 @@
+{
+  "Version": "1.0",
+  "assets": [
+    {
+      "export": 2,
+      "name": "spr_thief_attack"
+    },
+    {
+      "export": 2,
+      "name": "spr_thief_hurt"
+    },
+    {
+      "export": 2,
+      "name": "spr_thief_idle"
+    }
+  ]
+}

@@ -1,30 +1,33 @@
+// ============================================================================
+// obj_gawain :: Step
+// ============================================================================
 scr_music_step();
-// ============================================================================
-// ПАУЗА - заморозка геймплея
-// ============================================================================
+
+// --- Пауза ---
 if (!variable_global_exists("paused")) global.paused = false;
 if (global.paused) exit;
 
 // ============================================================================
-// РАННЯЯ АВТОИНИЦИАЛИЗАЦИЯ (ДО ЛЮБЫХ EXIT)
+// РАННЯЯ АВТОИНИЦИАЛИЗАЦИЯ
 // ============================================================================
-if (!variable_instance_exists(id, "minimap_visible")) minimap_visible = true;
-if (!variable_instance_exists(id, "inventory_open")) inventory_open = false;
-if (!variable_instance_exists(id, "ground_info_t")) ground_info_t = 0;
-if (!variable_instance_exists(id, "ground_info_data")) ground_info_data = undefined;
+if (!variable_instance_exists(id, "minimap_visible"))    minimap_visible    = true;
+if (!variable_instance_exists(id, "inventory_open"))     inventory_open     = false;
+if (!variable_instance_exists(id, "is_dead"))            is_dead            = false;
+if (!variable_instance_exists(id, "ground_info_t"))      ground_info_t      = 0;
+if (!variable_instance_exists(id, "ground_info_data"))   ground_info_data   = undefined;
 if (!variable_instance_exists(id, "ground_info_source")) ground_info_source = noone;
 if (!variable_instance_exists(id, "dev_panel_open")) {
-    dev_panel_open = false;
-    dev_unlocked = false;
-    debug_god = false;
+    dev_panel_open   = false;
+    dev_unlocked     = false;
+    debug_god        = false;
     debug_ui_hovered = false;
-    debug_spawn_hp = 30;
+    debug_spawn_hp   = 30;
 }
 if (!variable_instance_exists(id, "vx")) { vx = 0; vy = 0; }
 if (!variable_instance_exists(id, "attack_cooldown")) attack_cooldown = 0;
 if (!variable_instance_exists(id, "cam_zoom_cur")) {
-    cam_zoom_cur = 1.0;
-    cam_zoom_target = 1.0;
+    cam_zoom_cur      = 1.0;
+    cam_zoom_target   = 1.0;
     cam_zoom_out_mult = 1.35;
     var _cam0 = view_camera[0];
     if (view_enabled && _cam0 != -1) {
@@ -41,7 +44,6 @@ if (!variable_instance_exists(id, "cam_zoom_cur")) {
 // ============================================================================
 scr_player_name_init();
 
-// Безопасная инициализация туториала
 if (!variable_global_exists("tutorial")
     || is_undefined(global.tutorial)
     || global.tutorial == noone
@@ -89,7 +91,69 @@ _name_input_active = variable_global_exists("name_input")
     && global.name_input.active;
 
 // ============================================================================
-// МИНИ-КАРТА: M (показать/скрыть), C (увеличить/вернуть)
+// МЕНЮ ПОВЫШЕНИЯ УРОВНЯ
+// ============================================================================
+if (!variable_global_exists("level_up")) scr_level_up_init();
+if (global.level_up.active) {
+    scr_level_up_step();
+    vx = 0;
+    vy = 0;
+    is_attacking = false;
+    exit;
+}
+
+// ============================================================================
+// ДИАЛОГ С NPC: тик пузыря + активный диалог + старт по E
+// ============================================================================
+scr_dialogue_bubble_step();
+
+// Активный диалог — E продвигает реплики, но игру/движение НЕ блокируем
+if (variable_global_exists("dialogue") && is_struct(global.dialogue) && global.dialogue.active) {
+    var _npc = global.dialogue.active_npc;
+    if (instance_exists(_npc)) {
+        scr_dialogue_sequence_step();
+    } else {
+        scr_dialogue_sequence_close();
+    }
+}
+
+// Старт диалога с ближайшим NPC по E (только если не открыт инвентарь/имя/смерть)
+if (!global.dialogue.active
+    && !inventory_open
+    && !_name_input_active
+    && !is_dead
+    && keyboard_check_pressed(ord("E"))) {
+
+    var _best = noone;
+    var _best_d = 48;
+    with (obj_npc_base) {
+        if (!is_dead && !dialog_active) {
+            var _d = point_distance(x, y, obj_gawain.x, obj_gawain.y);
+            if (_d < _best_d) {
+                _best_d = _d;
+                _best = id;
+            }
+        }
+    }
+
+    if (_best != noone) {
+        var _lines = [];
+        if (is_struct(_best.dialog_data) && variable_struct_exists(_best.dialog_data, "lines")) {
+            _lines = _best.dialog_data.lines;
+        }
+        if (array_length(_lines) > 0) {
+            _best.dialog_active = true;
+            _best.dialog_index  = 0;
+            _best.dialog_lines  = _lines;
+            scr_dialogue_sequence_start(_best, _lines);
+        } else {
+            scr_dialogue_say(_best, "Приветствую, странник.", 180);
+        }
+    }
+}
+
+// ============================================================================
+// МИНИ-КАРТА
 // ============================================================================
 if (!variable_instance_exists(id, "minimap_visible"))    minimap_visible    = true;
 if (!variable_instance_exists(id, "minimap_slide"))      minimap_slide      = 1;
@@ -97,7 +161,7 @@ if (!variable_instance_exists(id, "minimap_fullscreen")) minimap_fullscreen = fa
 if (!variable_instance_exists(id, "minimap_full_t"))     minimap_full_t     = 0;
 
 var _mm_active = !inventory_open && !_name_input_active && !is_dead;
-var _show_map = variable_global_exists("settings") ? global.settings.show_minimap : true;
+var _show_map  = variable_global_exists("settings") ? global.settings.show_minimap : true;
 
 if (_mm_active && _show_map) {
     if (keyboard_check_pressed(ord("M"))) {
@@ -136,8 +200,8 @@ if (is_dead) {
 
     if (sprite_index != spr_gawain_defeat) {
         sprite_index = spr_gawain_defeat;
-        image_index = 0;
-        image_speed = 1;
+        image_index  = 0;
+        image_speed  = 1;
     }
 
     if (image_index >= sprite_get_number(sprite_index) - 1) {
@@ -155,37 +219,28 @@ if (is_dead) {
 
         if (_choice == 1) {
             scr_death_screen_close();
-
             is_dead = false;
             death_screen_shown = false;
-
             x = spawn_x;
             y = spawn_y;
             vx = 0;
             vy = 0;
-
             hp = max_hp;
-
             is_respawning = true;
             respawn_timer = 0;
             image_alpha = 0;
-
             sprite_index = spr_gawain_idle;
             image_index = 0;
             image_speed = 1;
             facing = 1;
-
             exit;
-        }
-        else if (_choice == 2) {
+        } else if (_choice == 2) {
             scr_death_screen_close();
             death_screen_shown = false;
-
             room_goto(rm_main_menu);
             exit;
         }
     }
-
     exit;
 }
 
@@ -195,27 +250,21 @@ if (is_dead) {
 if (is_respawning) {
     vx = 0;
     vy = 0;
-
     var _respawn_duration = 90;
     respawn_timer++;
-
     var _t = clamp(respawn_timer / _respawn_duration, 0, 1);
     var _flicker = 0.5 + 0.5 * sin(respawn_timer * 0.9);
     image_alpha = _t * (0.4 + 0.6 * _flicker);
-
     sprite_index = spr_gawain_idle;
     image_speed = 1;
     image_xscale = facing;
-
     invincibility_timer = max(invincibility_timer, 30);
-
     if (respawn_timer >= _respawn_duration) {
         is_respawning = false;
         respawn_timer = 0;
         image_alpha = 1;
         invincibility_timer = 60;
     }
-
     exit;
 }
 
@@ -252,17 +301,21 @@ if (hp <= 0 && !is_dead) {
     vx = 0;
     vy = 0;
     sprite_index = spr_gawain_defeat;
-    image_index = 0;
-    image_speed = 1;
+    image_index  = 0;
+    image_speed  = 1;
     exit;
 }
 
 // ============================================================================
 // АТАКА (ЛКМ)
 // ============================================================================
-if (is_attacking && sprite_index != attack_sprites[0] && sprite_index != attack_sprites[1] && sprite_index != attack_sprites[2]) {
+if (is_attacking
+    && sprite_index != attack_sprites[0]
+    && sprite_index != attack_sprites[1]
+    && sprite_index != attack_sprites[2]) {
     is_attacking = false;
 }
+
 var _can_attack = !inventory_open
               && !debug_ui_hovered
               && !scr_any_ground_item_hovered()
@@ -279,13 +332,12 @@ if (_can_attack
 
     var _atk = irandom(array_length(attack_sprites) - 1);
     sprite_index = attack_sprites[_atk];
-    image_index = 0;
-    image_speed = 0.65;
+    image_index  = 0;
+    image_speed  = 0.65;
     image_xscale = facing;
     ds_list_clear(hit_by_attack);
 
     scr_play_sfx(sfx_hit[_atk], 1, 1);
-
     scr_tutorial_notify_attack();
 }
 
@@ -309,12 +361,11 @@ if (is_attacking) {
             if (_target == id) continue;
 
             if (_target.object_index == obj_demon
-             || _target.object_index == obj_barrel
-             || _target.object_index == obj_chest) {
+             || _target.object_index == obj_thief) {
                 if (ds_list_find_index(hit_by_attack, _target) == -1) {
                     ds_list_add(hit_by_attack, _target);
                     _target.hp -= damage;
-                    if (_target.object_index == obj_demon) _target.hp_bar_timer = 60;
+                    _target.hp_bar_timer = 60;
                     scr_spawn_damage_number(
                         _target.x,
                         _target.y - ((_target.object_index == obj_demon) ? 20 : 16),
@@ -366,15 +417,30 @@ else {
 
     // --- Движение по X ---
     if (vx != 0) {
-        if (!place_meeting(x + vx, y, collision_layers)) {
+        var _can_x = true;
+        if (array_length(collision_layers) > 0 && place_meeting(x + vx, y, collision_layers)) _can_x = false;
+        if (_can_x && instance_place(x + vx, y, obj_barrel)   != noone) _can_x = false;
+        if (_can_x && instance_place(x + vx, y, obj_chest)    != noone) _can_x = false;
+        if (_can_x && instance_place(x + vx, y, obj_npc_base) != noone) _can_x = false;
+
+        if (_can_x) {
             x += vx;
         } else {
-            // Если уже перекрываем стену — позволяем выйти из неё
-            if (place_meeting(x, y, collision_layers)) {
+            var _in_wall = (array_length(collision_layers) > 0 && place_meeting(x, y, collision_layers));
+            if (_in_wall) {
                 x += vx;
             } else {
-                while (!place_meeting(x + sign(vx), y, collision_layers)) {
+                var _guard = 0;
+                while (_guard < 100) {
+                    var _step_ok = true;
+                    if (array_length(collision_layers) > 0 && place_meeting(x + sign(vx), y, collision_layers)) _step_ok = false;
+                    if (_step_ok && instance_place(x + sign(vx), y, obj_barrel)   != noone) _step_ok = false;
+                    if (_step_ok && instance_place(x + sign(vx), y, obj_chest)    != noone) _step_ok = false;
+                    if (_step_ok && instance_place(x + sign(vx), y, obj_npc_base) != noone) _step_ok = false;
+                    if (!_step_ok) break;
+
                     x += sign(vx);
+                    _guard++;
                 }
                 vx = 0;
             }
@@ -383,15 +449,30 @@ else {
 
     // --- Движение по Y ---
     if (vy != 0) {
-        if (!place_meeting(x, y + vy, collision_layers)) {
+        var _can_y = true;
+        if (array_length(collision_layers) > 0 && place_meeting(x, y + vy, collision_layers)) _can_y = false;
+        if (_can_y && instance_place(x, y + vy, obj_barrel)   != noone) _can_y = false;
+        if (_can_y && instance_place(x, y + vy, obj_chest)    != noone) _can_y = false;
+        if (_can_y && instance_place(x, y + vy, obj_npc_base) != noone) _can_y = false;
+
+        if (_can_y) {
             y += vy;
         } else {
-            // Если уже перекрываем стену — позволяем выйти из неё
-            if (place_meeting(x, y, collision_layers)) {
+            var _in_wall_y = (array_length(collision_layers) > 0 && place_meeting(x, y, collision_layers));
+            if (_in_wall_y) {
                 y += vy;
             } else {
-                while (!place_meeting(x, y + sign(vy), collision_layers)) {
+                var _guard = 0;
+                while (_guard < 100) {
+                    var _step_ok_y = true;
+                    if (array_length(collision_layers) > 0 && place_meeting(x, y + sign(vy), collision_layers)) _step_ok_y = false;
+                    if (_step_ok_y && instance_place(x, y + sign(vy), obj_barrel)   != noone) _step_ok_y = false;
+                    if (_step_ok_y && instance_place(x, y + sign(vy), obj_chest)    != noone) _step_ok_y = false;
+                    if (_step_ok_y && instance_place(x, y + sign(vy), obj_npc_base) != noone) _step_ok_y = false;
+                    if (!_step_ok_y) break;
+
                     y += sign(vy);
+                    _guard++;
                 }
                 vy = 0;
             }
@@ -411,7 +492,9 @@ else {
     }
 }
 
-// === ИНВЕНТАРЬ ===
+// ============================================================================
+// ИНВЕНТАРЬ
+// ============================================================================
 if (!variable_instance_exists(id, "inv_tab")) inv_tab = 0;
 
 if (!variable_instance_exists(id, "equipped_weapon") || equipped_weapon == noone) equipped_weapon = undefined;
@@ -420,7 +503,7 @@ if (!variable_instance_exists(id, "equipped_food")   || equipped_food   == noone
 if (!variable_instance_exists(id, "drag_item")       || drag_item       == noone) drag_item       = undefined;
 
 if (!variable_instance_exists(id, "magic_cooldown")) magic_cooldown = 0;
-if (!variable_instance_exists(id, "drag_source")) drag_source = "";
+if (!variable_instance_exists(id, "drag_source"))    drag_source = "";
 if (!variable_instance_exists(id, "drag_inv_index")) drag_inv_index = -1;
 
 scr_inv_portrait_step();

@@ -6,11 +6,12 @@ function scr_minimap_panel_rect() {
     var _slide  = 1.0;
     var _full_t = 0.0;
     if (instance_exists(obj_gawain)) {
-        if (variable_instance_exists(obj_gawain.id, "minimap_slide")) {
-            _slide = clamp(obj_gawain.minimap_slide, 0, 1);
+        var _g = instance_find(obj_gawain, 0);
+        if (variable_instance_exists(_g, "minimap_slide")) {
+            _slide = clamp(_g.minimap_slide, 0, 1);
         }
-        if (variable_instance_exists(obj_gawain.id, "minimap_full_t")) {
-            _full_t = clamp(obj_gawain.minimap_full_t, 0, 1);
+        if (variable_instance_exists(_g, "minimap_full_t")) {
+            _full_t = clamp(_g.minimap_full_t, 0, 1);
         }
     }
 
@@ -44,6 +45,7 @@ function scr_minimap_point_in_panel(_mx, _my) {
 /// @function scr_minimap_draw()
 function scr_minimap_draw() {
     if (!instance_exists(obj_gawain)) return;
+    var _g = instance_find(obj_gawain, 0);
 
     var _r = scr_minimap_panel_rect();
     var _px = round(_r.x);
@@ -55,9 +57,9 @@ function scr_minimap_draw() {
     var _col_ink_soft  = make_color_rgb(118, 90, 58);
     var _col_paper_mid = make_color_rgb(192, 172, 132);
 
-    // ========================================================================
-    // ФОН ПАНЕЛИ: спрайт MiniMap (слегка затемнён)
-    // ========================================================================
+    gpu_set_texfilter(false);
+
+    // Фон панели
     var _mm_spr = asset_get_index("MiniMap");
     if (_mm_spr != -1) {
         var _sw = sprite_get_width(_mm_spr);
@@ -78,13 +80,11 @@ function scr_minimap_draw() {
         draw_rectangle(_px, _py, _px + _pw, _py + _ph, false);
     }
 
-    // Поле карты внутри спрайта
     var _mx = _px + 10;
     var _my = _py + 14;
     var _mw = _pw - 20;
     var _mh = _ph - 24;
 
-    // Масштаб
     var _rw = max(1, room_width);
     var _rh = max(1, room_height);
     var _sc = min(_mw / _rw, _mh / _rh);
@@ -109,27 +109,60 @@ function scr_minimap_draw() {
     // Предметы
     draw_set_color(make_color_rgb(54, 114, 130));
     with (obj_item) {
-        if (drop_landed) {
+        if (variable_instance_exists(id, "drop_landed") && drop_landed) {
             var _dx = _ox + clamp(x, 0, room_width) * _sc;
             var _dy = _oy + clamp(y, 0, room_height) * _sc;
             draw_rectangle(_dx - 1, _dy - 1, _dx + 1, _dy + 1, false);
         }
     }
 
-    // Демоны
-    draw_set_color(make_color_rgb(158, 46, 38));
-    with (obj_demon) {
-        if (!is_dying && hp > 0) {
+    // NPC — голубые точки
+    draw_set_color(make_color_rgb(80, 180, 235));
+    with (obj_npc_base) {
+        if (!variable_instance_exists(id, "is_dead") || !is_dead) {
             var _dx = _ox + clamp(x, 0, room_width) * _sc;
             var _dy = _oy + clamp(y, 0, room_height) * _sc;
-            draw_triangle(_dx, _dy - 2, _dx - 2, _dy, _dx + 2, _dy, false);
-            draw_triangle(_dx, _dy + 2, _dx - 2, _dy, _dx + 2, _dy, false);
+            draw_circle(_dx, _dy, 1.8, false);
         }
     }
 
-    // Герой (спрайт GawainMiniMapIcon)
-    var _pdx = _ox + clamp(obj_gawain.x, 0, room_width) * _sc;
-    var _pdy = _oy + clamp(obj_gawain.y, 0, room_height) * _sc;
+    // Демоны — красные ромбы
+    var _obj_demon_id = asset_get_index("obj_demon");
+    if (_obj_demon_id != -1) {
+        draw_set_color(make_color_rgb(158, 46, 38));
+        with (_obj_demon_id) {
+            var _dying = variable_instance_exists(id, "is_dying") ? is_dying : false;
+            var _hp    = variable_instance_exists(id, "hp") ? hp : 1;
+            if (!_dying && _hp > 0) {
+                var _dx = _ox + clamp(x, 0, room_width) * _sc;
+                var _dy = _oy + clamp(y, 0, room_height) * _sc;
+                draw_triangle(_dx, _dy - 2, _dx - 2, _dy, _dx + 2, _dy, false);
+                draw_triangle(_dx, _dy + 2, _dx - 2, _dy, _dx + 2, _dy, false);
+            }
+        }
+    }
+
+    // Вор — бардовый квадрат
+    var _obj_thief_id = asset_get_index("obj_thief");
+    if (_obj_thief_id != -1) {
+        draw_set_color(make_color_rgb(128, 20, 62));
+        with (_obj_thief_id) {
+            var _dying = variable_instance_exists(id, "is_dying") ? is_dying : false;
+            var _hp    = variable_instance_exists(id, "hp") ? hp : 1;
+            if (!_dying && _hp > 0) {
+                var _dx = _ox + clamp(x, 0, room_width) * _sc;
+                var _dy = _oy + clamp(y, 0, room_height) * _sc;
+                draw_rectangle(_dx - 2, _dy - 2, _dx + 2, _dy + 2, false);
+            }
+        }
+    }
+
+    // Герой
+    var _pdx = _ox + clamp(_g.x, 0, room_width) * _sc;
+    var _pdy = _oy + clamp(_g.y, 0, room_height) * _sc;
+
+    draw_set_color(c_white);
+    draw_set_alpha(1);
 
     var _icon = asset_get_index("GawainMiniMapIcon");
     if (_icon != -1) {
@@ -143,6 +176,8 @@ function scr_minimap_draw() {
         draw_rectangle(_pdx - 2, _pdy - 2, _pdx + 2, _pdy + 2, false);
     }
 
+    draw_set_color(c_white);
+    draw_set_alpha(1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }

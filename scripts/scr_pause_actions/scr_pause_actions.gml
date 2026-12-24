@@ -12,16 +12,13 @@ function scr_pause_activate(_index) {
             break;
 
         case 2: // Настройки
-            // Пока можно уведомить или открыть заглушку:
             _self.save_msg_timer = 0;
-            // Если хотите вернуться в меню настроек — лучше сделать отдельный panel_state
             break;
 
         case 3: // Выйти в главное меню
             global.paused = false;
             global.ink_fx = [];
             global.dmg_numbers = [];
-            instance_destroy();
             room_goto(rm_main_menu);
             break;
 

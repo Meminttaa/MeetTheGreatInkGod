@@ -3,7 +3,6 @@ function scr_tutorial_draw() {
     if (!variable_global_exists("tutorial")) return;
     var _t = global.tutorial;
 
-    // Защита от сброшенного/неинициализированного global.tutorial
     if (is_undefined(_t) || _t == noone || !is_struct(_t)) return;
     if (!variable_struct_exists(_t, "active") || !variable_struct_exists(_t, "step")) return;
     if (!variable_struct_exists(_t, "popup_alpha")) return;
@@ -14,7 +13,7 @@ function scr_tutorial_draw() {
     // Не мешаем, если открыт инвентарь или Dev-панель
     if (instance_exists(obj_gawain)) {
         var _g = instance_find(obj_gawain, 0);
-        if (_g.inventory_open) return;
+        if (variable_instance_exists(_g, "inventory_open") && _g.inventory_open) return;
         if (variable_instance_exists(_g, "dev_panel_open") && _g.dev_panel_open) return;
     }
 
@@ -108,7 +107,8 @@ function scr_tutorial_draw() {
         draw_set_color(c_white);
 
         var _wrap_w = 420;
-        draw_text_ext(_cx, _top_y, _t.popup_text, 18, _wrap_w);
+        var _txt = variable_struct_exists(_t, "popup_text") ? string(_t.popup_text) : "Подбери предмет";
+        draw_text_ext(_cx, _top_y, _txt, 18, _wrap_w);
 
         draw_set_alpha(1);
 

@@ -34,8 +34,8 @@
   "resourceVersion":"2.0",
   "solid":false,
   "spriteId":{
-    "name":"spr_gawain_attack1",
-    "path":"sprites/spr_gawain_attack1/spr_gawain_attack1.yy",
+    "name":"spr_gawain_attack_1",
+    "path":"sprites/spr_gawain_attack_1/spr_gawain_attack_1.yy",
   },
   "spriteMaskId":null,
   "visible":true,

@@ -25,8 +25,8 @@
   "nineSlice":null,
   "origin":0,
   "parent":{
-    "name":"Chest",
-    "path":"folders/Sprites/Chest.yy",
+    "name":"Chest_Loot",
+    "path":"folders/Sprites/Chest_Loot.yy",
   },
   "preMultiplyAlpha":false,
   "resourceType":"GMSprite",

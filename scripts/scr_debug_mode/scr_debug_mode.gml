@@ -36,7 +36,13 @@ function scr_debug_spawn_demon(_x, _y, _hp_val) {
     _x = clamp(_x, 32, room_width - 32);
     _y = clamp(_y, 32, room_height - 32);
 
-    var _d = instance_create_depth(_x, _y, obj_gawain.depth, obj_demon);
+    var _depth = 0;
+    if (instance_exists(obj_gawain)) {
+        var _g = instance_find(obj_gawain, 0);
+        _depth = _g.depth;
+    }
+
+    var _d = instance_create_depth(_x, _y, _depth, obj_demon);
     _d.hp = max(1, _hp_val);
     _d.max_hp = max(1, _hp_val);
     _d.hp_display = _d.hp;
@@ -48,7 +54,8 @@ function scr_debug_spawn_demon(_x, _y, _hp_val) {
 /// @function scr_debug_give_item(sprite)
 function scr_debug_give_item(_spr) {
     if (!instance_exists(obj_gawain)) return;
-    var _tmp = instance_create_depth(obj_gawain.x, obj_gawain.y, obj_gawain.depth, obj_item);
+    var _g = instance_find(obj_gawain, 0);
+    var _tmp = instance_create_depth(_g.x, _g.y, _g.depth, obj_item);
     _tmp.sprite_index = _spr;
     scr_item_init(_tmp, _spr);
     _tmp.quantity = 1;
@@ -60,7 +67,7 @@ function scr_debug_give_item(_spr) {
 function scr_debug_panel_rect() {
     var _gw = display_get_gui_width();
     var _pw = 336;
-    var _ph = 568; // увеличено на 62 px под новые кнопки
+    var _ph = 568;
     var _px = _gw - _pw - 16;
     var _py = 16;
     return { x: _px, y: _py, w: _pw, h: _ph };
@@ -217,7 +224,7 @@ function scr_debug_draw() {
     }
     _cy += _bh + 6;
 
-    // --- Новый блок: сброс имени ---
+    // --- Сброс имени ---
     if (scr_debug_button(_bx, _cy, _inner_w, _bh, "Сбросить имя")) {
         scr_debug_reset_name();
     }
@@ -290,11 +297,12 @@ function scr_debug_draw() {
 }
 
 /// @function scr_debug_reset_name()
-/// @description Сбрасывает имя игрока и открывает окно ввода имени заново.
 function scr_debug_reset_name() {
     global.player_name = "";
-    if (variable_global_exists("name_input")) {
-        global.name_input.active = false;
+    if (variable_global_exists("name_input") && is_struct(global.name_input)) {
+        if (variable_struct_exists(global.name_input, "active")) {
+            global.name_input.active = false;
+        }
     }
     scr_name_input_open();
 }
